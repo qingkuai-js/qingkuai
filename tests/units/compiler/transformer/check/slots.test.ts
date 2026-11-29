@@ -1,4 +1,5 @@
 import { test, expect } from "vitest";
+import type { TemplateNode } from "../../../../../src/types/compiler";
 
 import { formatSourceCode } from "../../../../../src/util/shared/sundry";
 import { compileIntermediate } from "../../../../../src/compiler/compile";
@@ -133,4 +134,72 @@ test("Slot registry keeps every same-named slot node", () => {
     expect(result.getSlotTemplateNodes("default").length).toBe(2);
     expect(result.getSlotTemplateNodes("unknown")).toEqual([]);
     expect(result.getSlotTemplateNodes("default")[0].tag).toBe("slot");
+});
+
+test("Slot directive name is resolved from static string literals", () => {
+    const getDirectiveName = (value: string) => {
+        const result = compileSource(`
+            <lang-js>
+                import Comp from "./Comp.qk"
+                let name = "x"
+            </lang-js>
+            <Comp>
+                <div #slot={${value}}></div>
+            </Comp>
+        `);
+        const findSlotNode = (nodes: TemplateNode[]): TemplateNode | undefined => {
+            for (const node of nodes) {
+                if (result.getTemplateNodeContext(node).attributesMap["#slot"]) {
+                    return node;
+                }
+                const found = findSlotNode(node.children);
+                if (found) {
+                    return found;
+                }
+            }
+        };
+        return result.getSlotDirectiveName(findSlotNode(result.templateNodes)!);
+    };
+
+    expect(getDirectiveName(`"main"`)).toBe("main");
+    expect(getDirectiveName(`'main'`)).toBe("main");
+    expect(getDirectiveName("`main`")).toBe("main");
+    expect(getDirectiveName(`ctx from "main"`)).toBe("main");
+    expect(getDirectiveName(`name`)).toBeUndefined();
+    expect(getDirectiveName("`a${name}`")).toBeUndefined();
+    expect(getDirectiveName(`"a" + "b"`)).toBeUndefined();
+});
+
+test("Slot directive name is undefined for nodes without a #slot directive", () => {
+    const result = compileSource(`
+        <Comp>
+            <div></div>
+        </Comp>
+    `);
+    expect(result.getSlotDirectiveName(result.templateNodes[0])).toBeUndefined();
+});
+
+test("Slot directive name stays available after later compilations", () => {
+    const result = compileSource(`
+        <Comp>
+            <div #slot={"main"}></div>
+        </Comp>
+    `);
+    const findSlotNode = (nodes: TemplateNode[]): TemplateNode | undefined => {
+        for (const node of nodes) {
+            if (result.getTemplateNodeContext(node).attributesMap["#slot"]) {
+                return node;
+            }
+
+            const found = findSlotNode(node.children);
+            if (found) {
+                return found;
+            }
+        }
+    };
+    const node = findSlotNode(result.templateNodes)!;
+    expect(result.getSlotDirectiveName(node)).toBe("main");
+
+    compileSource(`<div></div>`);
+    expect(result.getSlotDirectiveName(node)).toBe("main");
 });

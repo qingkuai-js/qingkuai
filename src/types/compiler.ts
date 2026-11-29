@@ -424,6 +424,8 @@ export type GenerateIdentifierStaticKeys =
     | "component"
     | "compressStrings";
 
+export type IndexMap = Record<"itos" | "stoi", number[]>;
+
 export type GenerateIdentifier = Record<GenerateIdentifierStaticKeys, string> & {
     suffix: Record<
         string,

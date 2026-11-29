@@ -1,12 +1,14 @@
 import type TS from "typescript";
 
 import type {
+    IndexMap,
     TemplateNode,
     CompileMessage,
     CompileResult,
     CompileOptions,
     StyleDescriptor,
     ScriptDescriptor,
+    TemplateAnalyzeRet,
     ASTPositionWithFlag,
     IdentifierStatusInfo,
     TopLevelIdentifierInfo,
@@ -84,6 +86,7 @@ export function compileIntermediate(source: string, options: CompileIntermediate
     const styleDescriptors = inputDescriptor.styles;
     return new CompileIntermediateResult(
         writer.code,
+        writer.indexMap,
         messages,
         templateNodes,
         positions,
@@ -92,9 +95,9 @@ export function compileIntermediate(source: string, options: CompileIntermediate
         scriptDescriptor,
         styleDescriptors,
         idStatusInfo,
-        writer.indexMap,
         analyzeResult.template.slots,
         analyzeResult.template.nodeContexts,
+        analyzeResult.template.parsedExpressions,
     );
 }
 
@@ -103,6 +106,7 @@ export class CompileIntermediateResult {
 
     constructor(
         public code: string,
+        public indexMap: IndexMap,
         public messages: CompileMessage[],
         public templateNodes: TemplateNode[],
         public positions: ASTPositionWithFlag[],
@@ -111,9 +115,9 @@ export class CompileIntermediateResult {
         public scriptDescriptor: ScriptDescriptor,
         public styleDescriptors: StyleDescriptor[],
         public identifierStatusInfo: IdentifierStatusInfo,
-        public indexMap: { itos: number[]; stoi: number[] },
-        private slots: (typeof analyzeResult)["template"]["slots"],
-        private nodeContexts: (typeof analyzeResult)["template"]["nodeContexts"],
+        private slots: TemplateAnalyzeRet["slots"],
+        private nodeContexts: TemplateAnalyzeRet["nodeContexts"],
+        private parsedExpressions: TemplateAnalyzeRet["parsedExpressions"],
     ) {
         traverseObject(slots, name => this.slotNames.push(name));
     }
@@ -137,6 +141,18 @@ export class CompileIntermediateResult {
     isPositionFlagSetAtIndex(flag: PositionFlag, index: number) {
         const position = this.positions[index];
         return !!position && !!(position.flag & flag);
+    }
+
+    getSlotDirectiveName(node: TemplateNode): string | undefined {
+        const attribute = this.nodeContexts.get(node)?.attributesMap["#slot"];
+        if (!attribute) {
+            return;
+        }
+
+        const exp = this.parsedExpressions.get(attribute)?.node;
+        if (exp && (ts.isStringLiteral(exp) || ts.isNoSubstitutionTemplateLiteral(exp))) {
+            return exp.text;
+        }
     }
 }
 
