@@ -208,6 +208,7 @@ export function getTemplateFragments(nodes: TemplateNode[]) {
                             parentContext = getTemplateNodeContext(cur);
                             break;
                         }
+
                         // slot/组件/嵌入标签与透明 spread 均不是可选父级，继续向上查找
                         // slot/component/embedded tags and transparent spreads are not
                         // selectable parents; keep walking up the ancestor chain
@@ -226,10 +227,20 @@ export function getTemplateFragments(nodes: TemplateNode[]) {
                     if (content) {
                         const lastContent = getLastElem(fragment.content);
                         if (lastContent?.isText) {
-                            selectLastNode("text");
-                            lastContent.value = "<!>";
-                            lastContent.isText = false;
-                            getLastElem(fragment.selections)!.replaceWithText = true;
+                            const lastSelection = getLastElem(fragment.selections);
+                            const count =
+                                parentContext?.selectableChildCount ?? fragment.directChildrenCount;
+                            if (
+                                lastSelection &&
+                                lastSelection.index === count - 1 &&
+                                lastSelection.parent === parentContext?.id
+                            ) {
+                                lastContent.value = "<!>";
+                                lastContent.isText = false;
+                                lastSelection.replaceWithText = true;
+                            } else {
+                                addEmptyTextNodeContent(true);
+                            }
                         }
                         fragment.content.push({
                             isText: true,

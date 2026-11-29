@@ -252,7 +252,7 @@ describe("debug mode", () => {
                 <qk:spread #elif={"x"}>{"x"}</qk:spread>
             `,
             `
-                const _getFragment1 = _.createInheritedFragmentGetter(\` <!><!> \`)
+                const _getFragment1 = _.createInheritedFragmentGetter(\` <!> <!> \`)
                 const _getFragment2 = _.createHtmlFragmentGetter(\` \`)
             `,
             {
@@ -299,8 +299,8 @@ describe("debug mode", () => {
             whitespace: WhitespaceMode.Collapse,
         });
 
-        expect(code).toContain("const _text4 = _.getSiblingAsText(_text3, 2)");
-        expect(code).toContain("const _div1 = _.getSibling(_text4, 2)");
+        expect(code).toContain("const _text3 = _.getSiblingAsText(_text1, 2)");
+        expect(code).toContain("const _div1 = _.getSibling(_text3, 2)");
     });
 
     test("Directives on spread tag", () => {
@@ -1333,4 +1333,15 @@ describe("non-debug mode", () => {
         matchTemplateNodesAnchorId([[nodeList[0], ""]]);
         matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]]);
     });
+});
+
+test("Consecutive static text around a transparent spread is preserved", () => {
+    const { code } = compile(
+        formatSourceCode(`
+            <qk:spread>a</qk:spread>b
+        `),
+        { debug: false },
+    );
+    expect(code).toContain("const _getFragment1 = _.createInheritedFragmentGetter(`a<!>b`)");
+    expect(code).toContain("const _text1 = _.getChildAsText(_fragment1, 1)");
 });
