@@ -40,10 +40,10 @@ import {
     getParsedDirective,
     getParsedExpression,
     isSvgElementContext,
-    getPrevElementContext,
-    getNextElementContent,
     getTemplateNodeContext,
     getValidTextContentParts,
+    getNextChainElementContext,
+    getPrevChainElementContext,
 } from "../../../util/compiler/template";
 import { writeFragmentSelections } from "./fragment";
 import { writeParsedExpression } from "./interpolation";
@@ -273,7 +273,7 @@ function generateDirectiveBlock(
             if (directive.name.raw === "#catch") {
                 let withoutThenDirective = !!nodeContext.attributesMap["#await"];
                 if (!withoutThenDirective) {
-                    const prevElementContext = getPrevElementContext(node)!;
+                    const prevElementContext = getPrevChainElementContext(node)!;
                     if (prevElementContext.sortedDirectives[0].name.raw === "#await") {
                         withoutThenDirective =
                             prevElementContext.sortedDirectives[1]?.name.raw !== "#then";
@@ -1086,6 +1086,6 @@ function getRowCodegenContext(node: TemplateNode | null): TemplateNodeContext | 
 }
 
 function doesDirectiveHasContinuousItem(node: TemplateNode, directive: TemplateAttribute) {
-    const nextPrimary = getNextElementContent(node)?.sortedDirectives[0]?.name.raw;
+    const nextPrimary = getNextChainElementContext(node)?.sortedDirectives[0]?.name.raw;
     return !!(nextPrimary && CHAIN_CONTINUATIONS[directive.name.raw]?.includes(nextPrimary));
 }

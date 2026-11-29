@@ -53,6 +53,22 @@ export function getValidTextContentParts(node: TemplateNode) {
     });
 }
 
+export function getPrevChainElementContext(node: TemplateNode) {
+    let context = getPrevElementContext(node);
+    while (context?.node.tag === "!") {
+        context = getPrevElementContext(context.node);
+    }
+    return context;
+}
+
+export function getNextChainElementContext(node: TemplateNode) {
+    let context = getNextElementContent(node);
+    while (context?.node.tag === "!") {
+        context = getNextElementContent(context.node);
+    }
+    return context;
+}
+
 export function getTemplateContextIdentifiers(node: TemplateNode) {
     return getTemplateNodeContext(node).contextIdentifiers;
 }

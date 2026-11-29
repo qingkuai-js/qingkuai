@@ -65,7 +65,7 @@ import { parseDirectiveValue } from "../parser/directive";
 import { analyzeResult, inputDescriptor } from "../state";
 import { ensureIdWithNumSuffix } from "../../util/compiler/sundry";
 import { walkBindingNameIdentifiers, walkTsNode } from "../ts-ast/walk";
-import { getPrevElementContext, getTemplateNodeContext } from "../../util/compiler/template";
+import { getPrevChainElementContext, getTemplateNodeContext } from "../../util/compiler/template";
 import { isRequiredValueDirective, shouldAnalyzeAttributeValue } from "../../util/compiler/assert";
 
 export function analyzeDirective(node: TemplateNode, directive: TemplateAttribute) {
@@ -226,7 +226,7 @@ export function analyzeDirective(node: TemplateNode, directive: TemplateAttribut
         case "#catch": {
             if (!shadowed && !nodeContext.attributesMap["#await"]) {
                 let couldContinueChain = false;
-                const prevElementContext = getPrevElementContext(node);
+                const prevElementContext = getPrevChainElementContext(node);
                 const prevRawName = prevElementContext?.sortedDirectives[0]?.name.raw;
                 const prevInPlaceRawName = prevElementContext?.sortedDirectives[1]?.name.raw;
                 const prevHasInPlace =
@@ -368,7 +368,7 @@ export function analyzeDirective(node: TemplateNode, directive: TemplateAttribut
             }
             if (!shadowed) {
                 const expectedList = ["#if", "#elif"];
-                const prevElementContext = getPrevElementContext(node);
+                const prevElementContext = getPrevChainElementContext(node);
                 const prevElementFirstDirective = prevElementContext?.sortedDirectives[0];
                 const couldContinueChain = expectedList.includes(
                     prevElementFirstDirective?.name.raw ?? "",

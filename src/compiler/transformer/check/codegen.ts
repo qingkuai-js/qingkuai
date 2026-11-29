@@ -13,8 +13,8 @@ import {
     getParsedEventInfo,
     getStartTagOpenLoc,
     getParsedDirective,
-    getPrevElementContext,
     getTemplateNodeContext,
+    getPrevChainElementContext,
     doesNodeHasValidTextContentPart,
 } from "../../../util/compiler/template";
 import { CodeEditor } from "../editor";
@@ -215,7 +215,7 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
                     case "#then": {
                         const awaitDirective =
                             nodeContext.attributesMap["#await"] ??
-                            getPrevElementContext(node)?.attributesMap["#await"];
+                            getPrevChainElementContext(node)?.attributesMap["#await"];
                         const awaitDirectiveExp = getParsedExpression(awaitDirective);
                         if ((writer.wrapLine(), !awaitDirectiveExp)) {
                             writer.write(";(").indent(false);

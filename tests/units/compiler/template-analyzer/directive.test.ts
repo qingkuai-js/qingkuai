@@ -1083,6 +1083,28 @@ test("#elif: missing preceding directive", () => {
     );
 });
 
+describe("Comments between chain branches", () => {
+    test("#if/#else chain continues across a comment", () => {
+        analyzeTemplateAndMatchMessages(
+            formatSourceCode(`
+                <div #if={_}></div>
+                <!-- comment -->
+                <div #else></div>
+            `),
+        );
+    });
+
+    test("#await/#then chain continues across a comment", () => {
+        analyzeTemplateAndMatchMessages(
+            formatSourceCode(`
+                <div #await={_}></div>
+                <!-- comment -->
+                <div #then={_}></div>
+            `),
+        );
+    });
+});
+
 test("#target: invalid placement", () => {
     analyzeTemplateAndMatchMessages(`<div #target={_}></div>`);
     analyzeTemplateAndMatchMessages(`<Comp #target={"body"} />`);
