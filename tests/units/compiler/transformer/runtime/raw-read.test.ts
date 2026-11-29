@@ -495,3 +495,56 @@ test("Component prop runtime raw keeps the no-tracking wrapper", () => {
     `);
     expect(code).toContain("_.noTrackingToRaw(() => (user.$.detail))");
 });
+
+test("Raw calls with invalid argument shapes are rejected", () => {
+    expect(() =>
+        compile(
+            formatSourceCode(`
+            <lang-js>
+                let a = 1
+                raw()
+            </lang-js>
+        `),
+        ),
+    ).toThrow(
+        `The built-in method "raw" must be passed an argument when used as a non-reactive read.`,
+    );
+
+    expect(() =>
+        compile(
+            formatSourceCode(`
+            <lang-js>
+                let a = 1
+                let b = 2
+                raw(a, b)
+            </lang-js>
+        `),
+        ),
+    ).toThrow(
+        `The built-in method "raw" can only be passed one argument when used as a non-reactive read.`,
+    );
+
+    expect(() =>
+        compile(
+            formatSourceCode(`
+            <lang-js>
+                let list = [1]
+                raw(...list)
+            </lang-js>
+        `),
+        ),
+    ).toThrow(
+        `The built-in method "raw" can only be passed one argument when used as a non-reactive read.`,
+    );
+});
+
+test("Raw calls with non-identifier arguments keep the expression untouched", () => {
+    const code = compileRuntime(`
+        <lang-js>
+            let state = { value: 1 }
+            raw(state.value)
+            raw(1)
+        </lang-js>
+    `);
+    expect(code).toContain("state.value");
+});

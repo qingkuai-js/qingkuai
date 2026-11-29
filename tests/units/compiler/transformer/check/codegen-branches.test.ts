@@ -379,3 +379,131 @@ test("Check codegen: assertDefaults always passes contexts for language-service 
     expect(result.code).not.toContain("assertContexts");
     expect(result.code).toContain(`${LSC.UTIL}.assertDefaults(defaults, props, refs, contexts);`);
 });
+
+test("Slot marking skips dynamic attribute with non-curly value", () => {
+    const result = compileIntermediateResult(`<slot name="main" !foo="bar"></slot>`);
+    expect(result.code).toContain(`${LSC.GET_TYPE_DELAY_MARKING}("main", {});`);
+});
+
+test("Slot marking skips invalid shorthand dynamic attribute", () => {
+    const result = compileIntermediateResult(`<slot name="main" !class></slot>`);
+    expect(result.code).toContain(`${LSC.GET_TYPE_DELAY_MARKING}("main", {});`);
+});
+
+test("Component invalid shorthand dynamic attribute is skipped", () => {
+    const result = compileIntermediateResult(`<Comp !class></Comp>`);
+    expect(result.code).toContain("confirmComponent(Comp)");
+    expect(result.code).not.toContain("class");
+});
+
+test("Component invalid shorthand event is flushed as invalid expression", () => {
+    const result = compileIntermediateResult(`<Comp @class></Comp>`);
+    expect(result.code).toContain('"class";');
+});
+
+test("Component reference shorthand writes refs property", () => {
+    const result = compileIntermediateResult(`<Comp &foo></Comp>`);
+    expect(result.code).toContain("foo,");
+});
+
+test("Component invalid reference shorthand is skipped", () => {
+    const result = compileIntermediateResult(`<Comp &class></Comp>`);
+    expect(result.code).toContain("refs: {");
+    expect(result.code).not.toContain("class,");
+});
+
+test("Component reference with non-curly value is written as string", () => {
+    const result = compileIntermediateResult(`<Comp &foo="bar"></Comp>`);
+    expect(result.code).toContain('foo: "\\"bar\\"",');
+});
+
+test("Component reference with non-left-value is flushed as invalid expression", () => {
+    const result = compileIntermediateResult(`<Comp &foo={1 + 2}></Comp>`);
+    expect(result.code).toContain("1 + 2;");
+});
+
+test("Invalid component tag name flushes anyValue", () => {
+    const result = compileIntermediateResult(`<Comp!foo></Comp>`);
+    expect(result.code).toContain("anyValue(");
+});
+
+test("Component shorthand dynamic attribute writes props property", () => {
+    const result = compileIntermediateResult(`
+        <lang-js>
+            let label = 3
+        </lang-js>
+        <Comp !label></Comp>
+    `);
+    expect(result.code).toContain("label,");
+});
+
+test("Component event with non-curly value is written as string", () => {
+    const result = compileIntermediateResult(`
+        <lang-js>
+            let handler = () => {}
+        </lang-js>
+        <Comp @click="handler"></Comp>
+    `);
+    expect(result.code).toContain('click: "\\"handler\\"",');
+});
+
+test("Non-component event with non-curly value is ignored", () => {
+    const result = compileIntermediateResult(`
+        <lang-js>
+            let handler = () => {}
+        </lang-js>
+        <div @click="handler"></div>
+    `);
+    expect(result.code).not.toContain("validateEventHandler");
+});
+
+test("Non-component invalid reference shorthand is written as statement", () => {
+    const result = compileIntermediateResult(`
+        <lang-js>
+            let a = 1
+        </lang-js>
+        <div &class></div>
+    `);
+    expect(result.code).toContain('"class";');
+});
+
+test("#for without a valid list expression does not emit getListPair", () => {
+    const result = compileIntermediateResult(`
+        <lang-js>
+            let a = 1
+        </lang-js>
+        <div #for={a}></div>
+    `);
+    expect(result.code).not.toContain("getListPair");
+});
+
+test("#for with a valid list expression emits getListPair", () => {
+    const result = compileIntermediateResult(`
+        <lang-js>
+            let list = [1]
+        </lang-js>
+        <div #for={item of list} #key={item}>{item}</div>
+    `);
+    expect(result.code).toContain("getListPair(");
+});
+
+test("Non-component dynamic attribute with non-curly value is ignored", () => {
+    const result = compileIntermediateResult(`<div !foo="bar"></div>`);
+    expect(result.code).not.toContain("foo");
+});
+
+test("Slot marking writes boolean static attribute", () => {
+    const result = compileIntermediateResult(`<slot name="main" title></slot>`);
+    expect(result.code).toContain(`${LSC.GET_TYPE_DELAY_MARKING}("main", { title: true });`);
+});
+
+test("Slot marking separates multiple dynamic attributes", () => {
+    const result = compileIntermediateResult(`
+        <lang-js>
+            let a = 1
+            let b = 2
+        </lang-js>
+        <slot name="main" !a={a} !b={b}></slot>
+    `);
+    expect(result.code).toContain(`${LSC.GET_TYPE_DELAY_MARKING}("main", { a: a, b: b });`);
+});

@@ -62,6 +62,33 @@ describe("Nested slot elements", () => {
             ],
         );
     });
+
+    test("Nested same-named outlets report nesting and duplicate name", () => {
+        analyzeTemplateAndMatchMessages(
+            formatSourceCode(`
+                <slot name="a">
+                    <slot name="a"></slot>
+                </slot>
+            `),
+            [
+                {
+                    type: "error",
+                    range: [20, 25],
+                    value: `Nested <slot> elements are not allowed.`,
+                },
+                {
+                    type: "error",
+                    range: [26, 34],
+                    value: `Duplicate slot name: "a". Consider using a different value for the "name" attribute on one of the <slot> tags.`,
+                },
+                {
+                    type: "error",
+                    range: [6, 14],
+                    value: `Duplicate slot name: "a". Consider using a different value for the "name" attribute on one of the <slot> tags.`,
+                },
+            ],
+        );
+    });
 });
 
 describe("Duplicate slot name", () => {

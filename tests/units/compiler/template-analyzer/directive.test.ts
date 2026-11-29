@@ -1124,6 +1124,22 @@ describe("Non-blank text between chain branches", () => {
     });
 });
 
+test("#then with invalid context pattern element reports invalid pattern", () => {
+    analyzeTemplateAndMatchMessages(
+        formatSourceCode(`
+            <div #await={_}></div>
+            <div #then={[a, 1]}></div>
+        `),
+        [
+            {
+                type: "error",
+                range: [35, 41],
+                value: `Invalid context pattern.`,
+            },
+        ],
+    );
+});
+
 test("#target: invalid placement", () => {
     analyzeTemplateAndMatchMessages(`<div #target={_}></div>`);
     analyzeTemplateAndMatchMessages(`<Comp #target={"body"} />`);
