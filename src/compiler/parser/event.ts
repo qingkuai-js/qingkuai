@@ -1,10 +1,5 @@
-import type {
-    ASTLocation,
-    CompileMessage,
-    EventFlagInfo,
-    TemplateAttribute,
-} from "#type-declarations/compiler";
 import type { ParseEventFlagFunc } from "#type-declarations/compiler-ex";
+import type { ASTLocation, EventFlagInfo, TemplateAttribute } from "#type-declarations/compiler";
 
 import {
     ConflictingEventFlags,
@@ -13,7 +8,7 @@ import {
     NoNameForInterpolatedAttribute,
 } from "../message/error";
 import { keyboardEventNamesRE } from "../regular";
-import { inputDescriptor, messages } from "../state";
+import { runWithIsolatedMessages } from "../state";
 import { newCleanObj } from "../../util/shared/sundry";
 import { CONFLICTING_EVENT_FLAG_MAP, EVENT_FLAGS_MAP } from "../constants";
 import { getLocByIndex, getRangeByLocation } from "../../util/compiler/position";
@@ -132,19 +127,11 @@ export const parseEventFlag: ParseEventFlagFunc = (event: TemplateAttribute) => 
 };
 
 export const parseEventFlagStandalone: ParseEventFlagFunc = (event: TemplateAttribute) => {
-    const isCheckMode = inputDescriptor.options.checkMode;
-    const originMessageLen = messages.length;
-    inputDescriptor.options.checkMode = true;
-
-    const ret = parseEventFlag(event);
-    inputDescriptor.options.checkMode = isCheckMode;
-
-    let parseMessages: CompileMessage[] | undefined = undefined;
-    if (originMessageLen !== messages.length) {
-        parseMessages = messages.slice(originMessageLen);
+    const { result, messages: parseMessages } = runWithIsolatedMessages(() => {
+        return parseEventFlag(event);
+    });
+    if (parseMessages.length) {
+        result.messages = parseMessages;
     }
-    if (parseMessages?.length) {
-        ret.messages = parseMessages;
-    }
-    return ret;
+    return result;
 };

@@ -1,9 +1,9 @@
 import type TS from "typescript";
+import type { TemplateAttribute } from "#type-declarations/compiler";
 import type { ParseDirectiveValueFunc } from "#type-declarations/compiler-ex";
-import type { CompileMessage, TemplateAttribute } from "#type-declarations/compiler";
 
 import { parseContextPattern } from "./script";
-import { inputDescriptor, messages } from "../state";
+import { runWithIsolatedMessages } from "../state";
 import { InvalidContextPattern } from "../message/error";
 import { isValidContextPattern } from "../ts-ast/assert";
 import { findOutOfLiteralComment } from "../../util/compiler/string";
@@ -81,19 +81,11 @@ export const parseDirectiveValue: ParseDirectiveValueFunc = (directive: Template
 export const parseDirectiveValueStandalone: ParseDirectiveValueFunc = (
     directive: TemplateAttribute,
 ) => {
-    const isCheckMode = inputDescriptor.options.checkMode;
-    const originMessageLen = messages.length;
-    inputDescriptor.options.checkMode = true;
-
-    const ret = parseDirectiveValue(directive);
-    inputDescriptor.options.checkMode = isCheckMode;
-
-    let parseMessages: CompileMessage[] | undefined = undefined;
-    if (originMessageLen !== messages.length) {
-        parseMessages = messages.slice(originMessageLen);
+    const { result, messages: parseMessages } = runWithIsolatedMessages(() => {
+        return parseDirectiveValue(directive);
+    });
+    if (parseMessages.length) {
+        result.messages = parseMessages;
     }
-    if (parseMessages?.length) {
-        ret.messages = parseMessages;
-    }
-    return ret;
+    return result;
 };

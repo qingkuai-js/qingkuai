@@ -10,9 +10,10 @@ import {
     parseDirectiveValue,
     parseDirectiveValueStandalone,
 } from "../../../../src/compiler/parser/directive";
-import { inputDescriptor } from "../../../../src/compiler/state";
 import { parseTemplateTesting } from "../../../../src/util/testing/sundry";
+import { inputDescriptor, messages, tsParsingDiagnostics } from "../../../../src/compiler/state";
 import { parseEventFlag, parseEventFlagStandalone } from "../../../../src/compiler/parser/event";
+import { parseDirectiveValue as parseDirectiveValuePublic } from "../../../../src/compiler/index";
 
 function getFirstAttribute(source: string) {
     return parseTemplateTesting(source)[0].attributes[0];
@@ -98,4 +99,33 @@ test("parseExpression: regex-matched parse error returns null in non-check mode"
 
 test("parseExpression: parse error throws in non-check mode when regex doesn't match", () => {
     expect(() => parseExpression("a +", 0)).toThrow();
+});
+
+test("Standalone directive and event parsers do not pollute compiler state", () => {
+    const directive = getFirstAttribute(`<div #slot={...rest from "x"}></div>`);
+    const event = getFirstAttribute(
+        `<div @click|passive|prevent|stop|stop|enter|={handler}></div>`,
+    );
+    const [messageLength, diagnosticLength] = [messages.length, tsParsingDiagnostics.length];
+    const checkMode = inputDescriptor.options.checkMode;
+
+    const directiveRet = parseDirectiveValueStandalone(directive);
+    expect(directiveRet.messages?.length).toBeGreaterThan(0);
+    expect(messages.length).toBe(messageLength);
+    expect(tsParsingDiagnostics.length).toBe(diagnosticLength);
+    expect(inputDescriptor.options.checkMode).toBe(checkMode);
+
+    const eventRet = parseEventFlagStandalone(event);
+    expect(eventRet.messages?.length).toBeGreaterThan(0);
+    expect(messages.length).toBe(messageLength);
+    expect(tsParsingDiagnostics.length).toBe(diagnosticLength);
+    expect(inputDescriptor.options.checkMode).toBe(checkMode);
+});
+
+test("Public parseDirectiveValue returns diagnostics without polluting compiler state", () => {
+    const directive = getFirstAttribute(`<div #slot={...rest from "x"}></div>`);
+    const messageLength = messages.length;
+    const ret = parseDirectiveValuePublic(directive);
+    expect(ret.messages?.length).toBeGreaterThan(0);
+    expect(messages.length).toBe(messageLength);
 });

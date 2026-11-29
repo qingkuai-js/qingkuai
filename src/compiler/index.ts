@@ -93,8 +93,8 @@ export {
 } from "./enums";
 export { isCompileError } from "./message/error";
 export { isCompileWarning } from "./message/warn";
-export { parseDirectiveValue } from "./parser/directive";
 export { compile, compileIntermediate } from "./compile";
 export { getTypeScript, setTypeScript, setTypeScriptPath } from "./ts-api";
 export { parseEventFlagStandalone as parseEventFlag } from "./parser/event";
 export { parseTemplateStandalone as parseTemplate } from "./parser/template";
+export { parseDirectiveValueStandalone as parseDirectiveValue } from "./parser/directive";
