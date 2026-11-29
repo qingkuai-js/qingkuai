@@ -203,3 +203,65 @@ test("Slot directive name stays available after later compilations", () => {
     compileSource(`<div></div>`);
     expect(result.getSlotDirectiveName(node)).toBe("main");
 });
+
+test("Parsed directive snapshot stays available after later compilations", () => {
+    const result = compileSource(`
+        <Comp>
+            <div #slot={ctx from "main"}></div>
+        </Comp>
+    `);
+
+    const findSlotNode = (nodes: TemplateNode[]): TemplateNode | undefined => {
+        for (const node of nodes) {
+            if (result.getTemplateNodeContext(node).attributesMap["#slot"]) {
+                return node;
+            }
+
+            const found = findSlotNode(node.children);
+            if (found) {
+                return found;
+            }
+        }
+    };
+
+    const slotNode = findSlotNode(result.templateNodes)!;
+    const attribute = result.getTemplateNodeContext(slotNode).attributesMap["#slot"];
+    const parsed = result.getParsedDirective(attribute)!;
+    expect(parsed.base).toBe(`"main"`);
+    expect(parsed.keywordIndex).toBeGreaterThan(-1);
+    expect(parsed.patterns.length).toBe(1);
+
+    const second = compileSource(`<div></div>`);
+    const messageCount = second.messages.length;
+    const later = result.getParsedDirective(attribute)!;
+    expect(later).toBe(parsed);
+    expect(later.base).toBe(`"main"`);
+    expect(later.patterns.length).toBe(1);
+    expect(result.getSlotDirectiveName(slotNode)).toBe("main");
+    expect(second.messages.length).toBe(messageCount);
+});
+
+test("Parsed directive snapshot exposes patterns for #for directives", () => {
+    const result = compileSource(`
+        <div #for={item of list} #key={item}>{item}</div>
+    `);
+
+    const findForNode = (nodes: TemplateNode[]): TemplateNode | undefined => {
+        for (const node of nodes) {
+            if (result.getTemplateNodeContext(node).attributesMap["#for"]) {
+                return node;
+            }
+
+            const found = findForNode(node.children);
+            if (found) {
+                return found;
+            }
+        }
+    };
+
+    const attribute = result.getTemplateNodeContext(findForNode(result.templateNodes)!)
+        .attributesMap["#for"];
+    const parsed = result.getParsedDirective(attribute)!;
+    expect(parsed.base).toBe("list");
+    expect(parsed.patterns.length).toBe(1);
+});

@@ -3,12 +3,14 @@ import type TS from "typescript";
 import type {
     IndexMap,
     TemplateNode,
-    CompileMessage,
     CompileResult,
+    CompileMessage,
     CompileOptions,
+    ParsedDirective,
     StyleDescriptor,
     ScriptDescriptor,
     TemplateAnalyzeRet,
+    TemplateAttribute,
     ASTPositionWithFlag,
     IdentifierStatusInfo,
     TopLevelIdentifierInfo,
@@ -95,9 +97,7 @@ export function compileIntermediate(source: string, options: CompileIntermediate
         scriptDescriptor,
         styleDescriptors,
         idStatusInfo,
-        analyzeResult.template.slots,
-        analyzeResult.template.nodeContexts,
-        analyzeResult.template.parsedExpressions,
+        analyzeResult.template,
     );
 }
 
@@ -115,11 +115,9 @@ export class CompileIntermediateResult {
         public scriptDescriptor: ScriptDescriptor,
         public styleDescriptors: StyleDescriptor[],
         public identifierStatusInfo: IdentifierStatusInfo,
-        private slots: TemplateAnalyzeRet["slots"],
-        private nodeContexts: TemplateAnalyzeRet["nodeContexts"],
-        private parsedExpressions: TemplateAnalyzeRet["parsedExpressions"],
+        private templateAnalyzeRet: TemplateAnalyzeRet,
     ) {
-        traverseObject(slots, name => this.slotNames.push(name));
+        traverseObject(templateAnalyzeRet.slots, name => this.slotNames.push(name));
     }
 
     getSourceIndex(interIndex: number) {
@@ -131,11 +129,11 @@ export class CompileIntermediateResult {
     }
 
     getTemplateNodeContext(node: TemplateNode) {
-        return this.nodeContexts.get(node)!;
+        return this.templateAnalyzeRet.nodeContexts.get(node)!;
     }
 
     getSlotTemplateNodes(name: string): TemplateNode[] {
-        return this.slots[name] ?? [];
+        return this.templateAnalyzeRet.slots[name] ?? [];
     }
 
     isPositionFlagSetAtIndex(flag: PositionFlag, index: number) {
@@ -143,13 +141,17 @@ export class CompileIntermediateResult {
         return !!position && !!(position.flag & flag);
     }
 
+    getParsedDirective(attribute: TemplateAttribute): ParsedDirective | undefined {
+        return this.templateAnalyzeRet.parsedDirectives.get(attribute);
+    }
+
     getSlotDirectiveName(node: TemplateNode): string | undefined {
-        const attribute = this.nodeContexts.get(node)?.attributesMap["#slot"];
+        const attribute = this.templateAnalyzeRet.nodeContexts.get(node)?.attributesMap["#slot"];
         if (!attribute) {
             return;
         }
 
-        const exp = this.parsedExpressions.get(attribute)?.node;
+        const exp = this.templateAnalyzeRet.parsedExpressions.get(attribute)?.node;
         if (exp && (ts.isStringLiteral(exp) || ts.isNoSubstitutionTemplateLiteral(exp))) {
             return exp.text;
         }
