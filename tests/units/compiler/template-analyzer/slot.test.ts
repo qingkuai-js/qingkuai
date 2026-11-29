@@ -237,7 +237,21 @@ describe("Mutually exclusive slot names", () => {
         );
     });
 
-    test("Text nodes between branches are ignored", () => {
+    test("Blank text between branches is ignored", () => {
+        analyzeTemplateAndMatchMessages(
+            formatSourceCode(`
+                <div #if={ok}>
+                    <slot></slot>
+                </div>
+
+                <div #else>
+                    <slot></slot>
+                </div>
+            `),
+        );
+    });
+
+    test("Non-blank text between branches breaks the chain", () => {
         analyzeTemplateAndMatchMessages(
             formatSourceCode(`
                 <div #if={ok}>
@@ -250,6 +264,23 @@ describe("Mutually exclusive slot names", () => {
                     <slot></slot>
                 </div>
             `),
+            [
+                {
+                    type: "error",
+                    range: [58, 63],
+                    value: `The "#else" directive requires a preceding sibling element with one of the following directives: "#if", "#elif".`,
+                },
+                {
+                    type: "error",
+                    range: [69, 74],
+                    value: `Duplicate slot name: "default". Consider using a different value for the "name" attribute on one of the <slot> tags.`,
+                },
+                {
+                    type: "error",
+                    range: [19, 24],
+                    value: `Duplicate slot name: "default". Consider using a different value for the "name" attribute on one of the <slot> tags.`,
+                },
+            ],
         );
     });
 

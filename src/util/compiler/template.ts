@@ -53,22 +53,6 @@ export function getValidTextContentParts(node: TemplateNode) {
     });
 }
 
-export function getPrevChainElementContext(node: TemplateNode) {
-    let context = getPrevElementContext(node);
-    while (context?.node.tag === "!") {
-        context = getPrevElementContext(context.node);
-    }
-    return context;
-}
-
-export function getNextChainElementContext(node: TemplateNode) {
-    let context = getNextElementContent(node);
-    while (context?.node.tag === "!") {
-        context = getNextElementContent(context.node);
-    }
-    return context;
-}
-
 export function getTemplateContextIdentifiers(node: TemplateNode) {
     return getTemplateNodeContext(node).contextIdentifiers;
 }
@@ -112,6 +96,20 @@ export function getNodePath(node: TemplateNode) {
         path.push(current);
     }
     return path.reverse();
+}
+
+export function getPrevChainElementContext(node: TemplateNode) {
+    while (node.prev && ("!" === node.prev.tag || isBlankTextNode(node.prev))) {
+        node = node.prev;
+    }
+    return node.prev && getTemplateNodeContext(node.prev);
+}
+
+export function getNextChainElementContext(node: TemplateNode) {
+    while (node.next && ("!" === node.next.tag || isBlankTextNode(node.next))) {
+        node = node.next;
+    }
+    return node.next && getTemplateNodeContext(node.next);
 }
 
 // 获取 TemplateNode 开始标签起始标记（<div、<span、<input、<!--等）的源码位置信息

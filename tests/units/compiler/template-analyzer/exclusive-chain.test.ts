@@ -1,6 +1,7 @@
 import { describe, test, expect } from "vitest";
 import type { TemplateNode } from "../../../../src/types/compiler";
 
+import { formatSourceCode } from "../../../../src/util/shared/sundry";
 import { analyzeScript } from "../../../../src/compiler/analyzer/script";
 import { parseTemplateTesting } from "../../../../src/util/testing/sundry";
 import { analyzeTemplate } from "../../../../src/compiler/analyzer/template";
@@ -75,9 +76,29 @@ describe("Exclusive chain groups", () => {
         expect(chainOf(elseChain[1])).toBeNull();
     });
 
-    test("Text nodes between branches are ignored", () => {
-        const elements = collectElements(analyze(`<div #if={a}></div>plain text<div #else></div>`));
+    test("Blank text nodes between branches are ignored", () => {
+        const elements = collectElements(
+            analyze(
+                formatSourceCode(`
+                    <div #if={a}></div>
+                    <div #else></div>
+                `),
+            ),
+        );
         expect(chainOf(elements[1])).toBe(elements[0]);
+    });
+
+    test("Non-blank text between branches breaks the chain", () => {
+        const elements = collectElements(
+            analyze(
+                formatSourceCode(`
+                    <div #if={a}></div>
+                    plain text
+                    <div #else></div>
+                `),
+            ),
+        );
+        expect(chainOf(elements[1])).toBeNull();
     });
 
     test("Invalid continuations are not grouped", () => {

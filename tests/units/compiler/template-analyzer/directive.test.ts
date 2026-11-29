@@ -1105,6 +1105,25 @@ describe("Comments between chain branches", () => {
     });
 });
 
+describe("Non-blank text between chain branches", () => {
+    test("#then after non-blank text reports missing preceding directive", () => {
+        analyzeTemplateAndMatchMessages(
+            formatSourceCode(`
+                <div #await={_}></div>
+                plain text
+                <div #then={_}></div>
+            `),
+            [
+                {
+                    type: "error",
+                    range: [39, 44],
+                    value: `The "#then" directive requires one of the following preceding directives: "#await".`,
+                },
+            ],
+        );
+    });
+});
+
 test("#target: invalid placement", () => {
     analyzeTemplateAndMatchMessages(`<div #target={_}></div>`);
     analyzeTemplateAndMatchMessages(`<Comp #target={"body"} />`);
