@@ -637,13 +637,13 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
     writer.write("}").wrapLine(2);
 
     if (isTS) {
-        writer.write(`export `);
-        writer.write("default", exportSourceRange);
-        return writer.write(` 0 as any as ${COMPONENT_TYPE};`);
+        writer.write(`const ${LSC.COMPONENT_DEFAULT}: ${COMPONENT_TYPE} = ${ANY_VALUE};\n`);
+        writer.write(`export `).write("default", exportSourceRange);
+        return writer.write(` ${LSC.COMPONENT_DEFAULT};`);
     }
-    writer.write(`/** @type { ${COMPONENT_TYPE} } */\nexport `);
-    writer.write("default", exportSourceRange);
-    return writer.write(` 0;`);
+    writer.write(`/** @type { ${COMPONENT_TYPE} } */\nconst ${LSC.COMPONENT_DEFAULT} = 0;\n`);
+    writer.write(`export `).write("default", exportSourceRange);
+    return writer.write(` ${LSC.COMPONENT_DEFAULT};`);
 }
 
 function forEachRight(arr: any[], cb: ArbitraryFunc) {

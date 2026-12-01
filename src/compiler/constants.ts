@@ -41,6 +41,7 @@ export const PRESERVED_IDPREFIX = "__qk__";
 export const LSC = {
     UTIL: PRESERVED_IDPREFIX + "lsu",
     COMPONENT: PRESERVED_IDPREFIX + "component",
+    COMPONENT_DEFAULT: PRESERVED_IDPREFIX + "default",
     DEFAULT_VALUES: PRESERVED_IDPREFIX + "defaultValues",
     GET_TYPE_DELAY_MARKING: PRESERVED_IDPREFIX + "lsu.getTypeDelayMarking",
 };

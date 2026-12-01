@@ -65,8 +65,25 @@ test("TypeScript source uses typed default export branch", () => {
         </lang-ts>
         <div>{count}</div>
     `);
-    expect(result.code).toContain("as __qk__lsu.QingkuaiComponent<typeof __qk__component>;");
+    expect(result.code).toContain(
+        `const ${LSC.COMPONENT_DEFAULT}: ${LSC.UTIL}.QingkuaiComponent<typeof ${LSC.COMPONENT}> = ${LSC.UTIL}.anyValue;`,
+    );
+    expect(result.code).toContain(`export default ${LSC.COMPONENT_DEFAULT};`);
     expect(result.code).not.toContain("/** @type");
+});
+
+test("JavaScript source uses JSDoc typed default export branch", () => {
+    const result = compileIntermediateResult(`
+        <lang-js>
+            let count = 0
+        </lang-js>
+        <div>{count}</div>
+    `);
+    expect(result.code).toContain(
+        `/** @type { ${LSC.UTIL}.QingkuaiComponent<typeof ${LSC.COMPONENT}> } */`,
+    );
+    expect(result.code).toContain(`const ${LSC.COMPONENT_DEFAULT} = 0;`);
+    expect(result.code).toContain(`export default ${LSC.COMPONENT_DEFAULT};`);
 });
 
 test("Dotted component tag keeps property chain in confirmComponent", () => {
