@@ -330,13 +330,20 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
                     writer.write("<").write(node.typeArgument.raw, typeArgumentRange).write(">");
                 }
                 writer.write("(").write("{").indent();
-                writer.write("props: ").write("{", startTagNameRange[0]).indent(false);
+                writer.write("props", startTagNameRange[0]).write(": ");
+                writer.write("{", startTagNameRange[0]).indent(false);
             }
 
             // 标记插槽 outlet 的上下文属性，供类型检查器推断使用
             // Mark the context attributes of the slot outlet for type checker inference.
             if (isSlot) {
-                writeSlotContextMarking(slotName, slotNameRange, writer, nodeContext);
+                writeSlotContextMarking(
+                    slotName,
+                    slotNameRange,
+                    startTagNameRange,
+                    writer,
+                    nodeContext,
+                );
             }
 
             if (isComponent) {
@@ -477,11 +484,8 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
 
             if (isComponent) {
                 writer.dedent().write("}", startTagNameRange[1] - 1);
-                writer
-                    .writeLine(",")
-                    .write("refs: ")
-                    .write("{", startTagNameRange[0])
-                    .indent(false);
+                writer.writeLine(",").write("refs", startTagNameRange[0]);
+                writer.write(": ").write("{", startTagNameRange[0]).indent(false);
             }
 
             for (const attribute of nodeContext.referenceAttributes) {
@@ -605,7 +609,8 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
 
             if (isComponent) {
                 writer.dedent().write("}", startTagNameRange[1] - 1);
-                writer.writeLine(",").write("slots: {").indent(false);
+                writer.writeLine(",").write("slots", startTagNameRange[0]);
+                writer.write(": ").write("{", startTagNameRange[0]).indent(false);
             }
 
             generate(node.children);
@@ -658,6 +663,7 @@ function forEachRight(arr: any[], cb: ArbitraryFunc) {
 function writeSlotContextMarking(
     slotName: string,
     slotNameRange: Range,
+    tagNameRange: Range,
     writer: IntermediateCodeWriter,
     nodeContext: TemplateNodeContext,
 ) {
@@ -665,7 +671,7 @@ function writeSlotContextMarking(
     writer.wrapLine();
     writer.gtdii.push(writer.length);
     writer.write(`${LSC.GET_TYPE_DELAY_MARKING}(`);
-    writer.write(stringify(slotName), slotNameRange).write(", {");
+    writer.write(stringify(slotName), slotNameRange).write(", ").write("{", tagNameRange[0]);
 
     for (const attribute of nodeContext.staticAttributes) {
         if ("name" === attribute.name.raw) {
@@ -700,7 +706,10 @@ function writeSlotContextMarking(
         writer.write(prefix).write(key, keyRange).write(": ");
         writer.write(attribute.equalSign ? value : key, valueRange);
     }
-    return writer.write(`${hasItem ? " " : ""}});`);
+    if (hasItem) {
+        writer.write(" ");
+    }
+    return writer.write("}", tagNameRange[1] - 1).write(");");
 }
 
 function writeOrphanExpression(

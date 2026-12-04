@@ -14,6 +14,7 @@ export namespace __qk__lsu {
     export type EmptyObject = _EmptyObject;
     export type QingkuaiComponent<T extends ArbitraryFunc> = _QingkuaiComponent<T>;
     export type ComponentInstance<T extends QingkuaiComponent<any>> = _ComponentInstance<T>;
+    export type SlotContext<M extends { slots?: any }, N extends keyof NonNullable<M["slots"]>> = Parameters<NonNullable<NonNullable<M["slots"]>[N]>>[0];
 
     export const anyValue: any;
     export const catchPayload: {
@@ -28,8 +29,8 @@ export namespace __qk__lsu {
         (value: string): [string, number];
         <K extends string | number | symbol, V>(value: Record<K, V>): [V, K];
     };
+    export const getTypeDelayMarking: <T>(slotName: string, context: T) => void;
     export const getReturnType: <T extends ArbitraryFunc>(fn: T) => ReturnType<T>;
-    export const getTypeDelayMarking: (slotName: string, context: Record<string, any>) => void;
 
     export const validateString: <T extends string>(value: T) => void;
     export const validateNumber: <T extends number>(value: T) => void;
