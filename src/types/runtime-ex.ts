@@ -160,7 +160,7 @@ export type ComponentSlots<T extends QingkuaiComponent<any>> = ComponentMember<T
  *
  * @template T The slot context object type.
  */
-export type DeclareSlot<T extends object = {}> = (context: T) => void;
+export type DeclareSlot<T extends object = EmptyObject> = (context: T) => void;
 
 /**
  * Declares a slots contract from slot-name/context-object pairs.
