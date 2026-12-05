@@ -280,7 +280,8 @@ export function analyzeInterpolation(
             // 3. Accessing a directive context identifier whose directive has reactive expressions.
             else if (
                 contextDirective &&
-                getParsedExpression(contextDirective.src.directive)?.reactive
+                (contextDirective.context?.slot ||
+                    getParsedExpression(contextDirective.src.directive)?.reactive)
             ) {
                 parsedExpression.reactive ||= true;
             }

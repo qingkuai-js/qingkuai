@@ -256,6 +256,33 @@ test("Component slot patterns generate arg list", () => {
     expect(code).toContain(", ctx");
 });
 
+test("Destructured component slot context compiles to a reactive derived projection", () => {
+    const source = `
+        <Comp>
+            <div #slot={{ title } from "main"}>{title}</div>
+        </Comp>
+    `;
+    const prodCode = compileRuntime(source);
+    expect(prodCode).toContain(", _ctx1) => {");
+    expect(prodCode).toContain("const _dctx1 = _.derived(");
+    expect(prodCode).toMatch(/_\.UNDEF,\s*1\s*\)/);
+    expect(prodCode).toContain("const { title } = _ctx1;");
+    expect(prodCode).toContain("return { title };");
+    expect(prodCode).toContain("_dctx1.$.title");
+    expect(prodCode).toContain("_.renderEffect(");
+
+    const commentedCode = compileRuntimeWithOptions(source, {
+        interpretiveComments: true,
+    });
+    expect(commentedCode).toContain("/* NO_CHECK */ 1");
+
+    const debugCode = compileRuntime(source, true);
+    expect(debugCode).toContain("let title;");
+    expect(debugCode).toContain("v => ({ title } = v)");
+    expect(debugCode).toContain("/* NO_CHECK | EAGER_DEBUG */ 3");
+    expect(debugCode).toContain("_dctx1.$.title");
+});
+
 test("Await with then omits NIL placeholder", () => {
     const code = compileRuntime(`
         <lang-js>
@@ -987,7 +1014,7 @@ test("a destructured legacy row keeps debug locals and an eager setter", () => {
     expect(code).toContain("let a, b;");
     expect(code).toContain("const _dctx1 = _.derived(");
     expect(code).toContain("v => ({ a, b } = v)");
-    expect(code).toContain("true)[0]");
+    expect(code).toContain("/* EAGER_DEBUG */ 2)[0]");
     expect(code).not.toContain("destructuringDerived");
 });
 

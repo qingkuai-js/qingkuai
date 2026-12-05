@@ -1,33 +1,48 @@
 import type { Getter, Setter } from "#type-declarations/tools";
 import type { DestructuringFunc } from "#type-declarations/runtime";
 
+import {
+    derivedEffect,
+    runAndUpdateEffect,
+    markActiveEffectNoCheck,
+    appendLinksToActiveEffect,
+} from "./effect";
 import { activeEffect } from "./state";
 import { arrayFrom } from "../../util/shared/arrays";
 import { InvalidAssignment } from "../messages/warn";
 import { isUndefined } from "../../util/shared/assert";
 import { TOARRAY, UNDEF, DEV_MODE } from "../constants";
 import { EFFECT_DERIVED_DIRTY, EFFECT_DERIVED_READING } from "./constants";
-import { appendLinksToActiveEffect, derivedEffect, runAndUpdateEffect } from "./effect";
+import { DERIVED_EAGER_DEBUG, DERIVED_NO_CHECK } from "../../util/shared/flags";
+
+export function derived(fn: Getter) {
+    return derivedDebug(fn);
+}
 
 export function destructuringDerived(
     dfn: DestructuringFunc,
     getter: Getter,
     valuesLen: number,
-    debugSetters?: Setter[],
-    eagerDebugSetters = false,
+    setters?: Setter[],
+    flags: number = 0,
 ) {
     let initialized = false;
 
     const ret: any[] = [];
-    const isDebugging = isUndefined(debugSetters);
+    const isDebugging = isUndefined(setters);
+    const eagerDebugSetters = flags & DERIVED_EAGER_DEBUG;
     const targets = arrayFrom({ length: valuesLen }, () => ({ $: UNDEF }));
     const effect = derivedEffect(() => {
+        if (flags & DERIVED_NO_CHECK) {
+            markActiveEffectNoCheck();
+        }
+
         const isReading = initialized && effect.l & EFFECT_DERIVED_READING;
         if (eagerDebugSetters || (isReading && effect.l & EFFECT_DERIVED_DIRTY)) {
             const values = dfn(getter());
             for (let i = 0; i < valuesLen; i++) {
                 targets[i].$ = values[i];
-                debugSetters?.[i](values[i]);
+                setters?.[i](values[i]);
             }
         }
         if (initialized) {
@@ -74,10 +89,6 @@ export function destructuringDerived(
     return ((effect.g = getter), ret);
 }
 
-export function derived(fn: Getter) {
-    return derivedDebug(fn);
-}
-
-export function derivedDebug(fn: Getter, debugSetter?: Setter, eagerDebugSetter = false) {
-    return destructuringDerived(TOARRAY, fn, 1, debugSetter && [debugSetter], eagerDebugSetter)[0];
+export function derivedDebug(fn: Getter, debugSetter?: Setter, flags = 0) {
+    return destructuringDerived(TOARRAY, fn, 1, debugSetter && [debugSetter], flags)[0];
 }

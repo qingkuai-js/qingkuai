@@ -24,10 +24,11 @@ import {
     getGeneratedStaticTextContent,
 } from "../../../util/compiler/template";
 import { getLastElem } from "../../../util/shared/arrays";
+import { newCleanObj } from "../../../util/shared/sundry";
 import { trimClosingTags } from "../../optimizer/closing-tags";
 import { AttributeValueEnclosure, NamespaceMode } from "../../enums";
 import { ensureIdWithNumSuffix } from "../../../util/compiler/sundry";
-import { newCleanObj, traverseObject } from "../../../util/shared/sundry";
+import { getFlagInterpretiveComment } from "../../../util/compiler/interpretive";
 import { analyzeResult, generateIdentifiers, inputDescriptor } from "../../state";
 import { CREATE_ANCHOR_DIRECTIVES, DST_FLAG_INTERPRETIVE_MAP, SPREAD_TAG } from "../../constants";
 
@@ -417,7 +418,6 @@ export function writeFragmentSelections(
     fragment: TemplateFragment,
     slotNsId?: string,
 ) {
-    const flagInterpretives: string[] = [];
     const selectionCache: SelectionCache = newCleanObj();
     if (!fragment.nodeContext || !fragment.nodeContext.node.hasActualAncestor) {
         fragment.flag |= DST_ROOT;
@@ -437,17 +437,12 @@ export function writeFragmentSelections(
     if (!fragment.id) {
         fragment.id = ensureIdWithNumSuffix("_fragment");
     }
-    traverseObject(DST_FLAG_INTERPRETIVE_MAP, (flag, interpret) => {
-        if (fragment.flag & flag) {
-            flagInterpretives.push(interpret);
-        }
-    });
 
     const internalId = generateIdentifiers.internal;
-    const interpretiveComment =
-        fragment.flag && inputDescriptor.options.interpretiveComments
-            ? `/* ${flagInterpretives.join(" | ")} */ `
-            : "";
+    const interpretiveComment = getFlagInterpretiveComment(
+        fragment.flag,
+        DST_FLAG_INTERPRETIVE_MAP,
+    );
     writer.wrapLine().write(`const ${fragment.id} = ${fragment.getterId}(`);
     writer.write(`${fragment.flag ? `${interpretiveComment}${fragment.flag}` : ""}`);
 

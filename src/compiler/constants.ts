@@ -30,6 +30,8 @@ import {
     DST_WHOLE_CONTENT,
     DST_ORPHAN_CONTENT,
     DST_LEADING_ANCHOR,
+    DERIVED_NO_CHECK,
+    DERIVED_EAGER_DEBUG,
 } from "../util/shared/flags";
 import { AttributeValueEnclosure } from "./enums";
 import { objectAssign } from "../util/shared/aliases";
@@ -127,6 +129,11 @@ export const DST_FLAG_INTERPRETIVE_MAP: Readonly<Record<number, string>> = {
     [DST_LEADING_ANCHOR]: "LEADING_ANCHOR",
     [DST_ORPHAN_CONTENT]: "ORPHAN_CONTENT",
     [DST_WITH_TARGET]: "WITH_TARGET_DIRECTIVE",
+};
+
+export const DERIVED_FLAG_INTERPRETIVE_MAP: Readonly<Record<number, string>> = {
+    [DERIVED_NO_CHECK]: "NO_CHECK",
+    [DERIVED_EAGER_DEBUG]: "EAGER_DEBUG",
 };
 
 export const ROW_FLAG_INTERPRETIVE_MAP: Readonly<Record<number, string>> = {

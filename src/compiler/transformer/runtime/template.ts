@@ -15,6 +15,7 @@ import {
     DELEGATABLE_EVENTS,
     CHAIN_CONTINUATIONS,
     ROW_FLAG_INTERPRETIVE_MAP,
+    DST_FLAG_INTERPRETIVE_MAP,
 } from "../../constants";
 import {
     isFunctionLiteral,
@@ -45,6 +46,15 @@ import {
     getNextChainElementContext,
     getPrevChainElementContext,
 } from "../../../util/compiler/template";
+import {
+    writeContextPatterns,
+    writeContextDeclaration,
+    writeSlotContextDeclaration,
+} from "./context";
+import {
+    getInterpretiveComment,
+    getFlagInterpretiveComment,
+} from "../../../util/compiler/interpretive";
 import { writeFragmentSelections } from "./fragment";
 import { writeParsedExpression } from "./interpolation";
 import { kebab2Camel } from "../../../util/compiler/string";
@@ -52,7 +62,6 @@ import { isPlainRowEligible } from "../../optimizer/plain-row";
 import { getMaybeReusedString } from "../../optimizer/compress";
 import { getStriptTypeOperationsNode } from "../../ts-ast/sundry";
 import { equalsWithKeyDirectiveValue } from "../../optimizer/render";
-import { writeContextDeclaration, writeContextPatterns } from "./context";
 import { TestingMode, NamespaceMode, ReferenceBindingType } from "../../enums";
 import { analyzeResult, generateIdentifiers, inputDescriptor } from "../../state";
 import { isHtmlDirectiveChild, isValidIdentifierName } from "../../../util/compiler/assert";
@@ -358,18 +367,17 @@ function generateDirectiveBlock(
                 enclosure() {
                     if (plainRow) {
                         let flags = ROW_PLAIN;
-                        const flagNames = [ROW_FLAG_INTERPRETIVE_MAP[ROW_PLAIN]];
                         if (context.rowUsesItem) {
                             flags |= ROW_USES_ITEM;
-                            flagNames.push(ROW_FLAG_INTERPRETIVE_MAP[ROW_USES_ITEM]);
                         }
                         if (context.rowUsesIndex) {
                             flags |= ROW_USES_INDEX;
-                            flagNames.push(ROW_FLAG_INTERPRETIVE_MAP[ROW_USES_INDEX]);
                         }
-                        const interpretiveComment = inputDescriptor.options.interpretiveComments
-                            ? `/* ${flagNames.join(" | ")} */ `
-                            : "";
+
+                        const interpretiveComment = getFlagInterpretiveComment(
+                            flags,
+                            ROW_FLAG_INTERPRETIVE_MAP,
+                        );
                         writer.write(`, ${interpretiveComment}${flags}`);
                     }
                     writer.dedent(!plainRow).write(")");
@@ -437,9 +445,7 @@ function writeAnchorBracket(writer: RuntimeCodeWriter, nodeContext: TemplateNode
     const internalId = generateIdentifiers.internal;
     const outerAnchorId = nodeContext.anchorId;
     const trailingAnchorId = bracket.selections[0].id;
-    const interpretive = inputDescriptor.options.interpretiveComments
-        ? "/* LEADING_ANCHOR */ "
-        : "";
+    const interpretive = getFlagInterpretiveComment(DST_LEADING_ANCHOR, DST_FLAG_INTERPRETIVE_MAP);
     writer.write(
         `\nconst ${bracket.id} = ${bracket.getterId}(${interpretive}${DST_LEADING_ANCHOR})`,
     );
@@ -613,7 +619,6 @@ function generateRenderEffect(
                 const runtimeFlag = generalFlag.value & ~EVENT_NATIVE;
                 const stringifiedBaseName = getMaybeReusedString(baseName);
                 const stripedTypeExpressionNode = getStriptTypeOperationsNode(expression.node);
-                const insertInterpretiveComment = inputDescriptor.options.interpretiveComments;
                 const delegated =
                     DELEGATABLE_EVENTS.has(baseName) && !(generalFlag.value & EVENT_NATIVE);
                 writer.wrapLine().write(`${internalId}.${delegated ? "delegate" : "listen"}(`);
@@ -641,15 +646,11 @@ function generateRenderEffect(
                     writer.dedent().write("}");
                 }
                 if (wrapperFlag.value) {
-                    if ((writer.write(", "), insertInterpretiveComment)) {
-                        writer.write(`/* ${wrapperFlagNames.join(" | ")} */ `);
-                    }
+                    writer.write(", ").write(getInterpretiveComment(wrapperFlagNames));
                     writer.write(wrapperFlag.value.toString()).write(")");
                 }
                 if (runtimeFlag) {
-                    if ((writer.write(", "), insertInterpretiveComment)) {
-                        writer.write(`/* ${generalFlagNames.join("| ")} */ `);
-                    }
+                    writer.write(", ").write(getInterpretiveComment(generalFlagNames));
                     writer.write(runtimeFlag.toString());
                 }
                 writer.write(")");
@@ -989,16 +990,27 @@ function generateComponentCall(
             const slotDirective = childContext.attributesMap["#slot"];
             const expression = slotDirective && getParsedExpression(slotDirective);
             const anchorId = (childContext.anchorId = ensureIdWithNumSuffix("_anchor"));
-            const patterns = slotDirective && getParsedDirective(slotDirective)!.patterns;
+            const parsedSlotDirective = slotDirective && getParsedDirective(slotDirective);
+            const patterns = parsedSlotDirective?.patterns;
+            const slotContext = parsedSlotDirective?.context;
             const slotName = expression ? (expression.node as TS.StringLiteral).text : "default";
             insertTrailingComma();
             writeMetaKey(slotName, writer, true).write(`: (${anchorId}, ${nsId}`);
 
             if (patterns?.length) {
                 writer.write(", ");
-                writeContextPatterns(writer, patterns);
+
+                if (slotContext) {
+                    writer.write(slotContext.argId);
+                } else {
+                    writeContextPatterns(writer, patterns);
+                }
             }
             writer.write(") => {").indent(false);
+
+            if (slotContext) {
+                writeSlotContextDeclaration(writer, slotDirective!);
+            }
             generateTemplateRender(writer, [child], false, nsId);
             writer.dedent().write("}");
         }

@@ -4,10 +4,13 @@ import type { ParsedPattern, TemplateAttribute } from "#type-declarations/compil
 import ts from "../../ts-api";
 
 import { CodeEditor } from "../editor";
+import { DERIVED_FLAG_INTERPRETIVE_MAP } from "../../constants";
 import { generateIdentifiers, inputDescriptor } from "../../state";
 import { isArrayBindingNameIdentifier } from "../../ts-ast/assert";
 import { getParsedDirective } from "../../../util/compiler/template";
 import { ensureIdWithNumSuffix } from "../../../util/compiler/sundry";
+import { getFlagInterpretiveComment } from "../../../util/compiler/interpretive";
+import { DERIVED_EAGER_DEBUG, DERIVED_NO_CHECK } from "../../../util/shared/flags";
 
 export function writeContextDeclaration(writer: RuntimeCodeWriter, directive: TemplateAttribute) {
     const parsedDirective = getParsedDirective(directive);
@@ -85,9 +88,13 @@ export function writeContextDeclaration(writer: RuntimeCodeWriter, directive: Te
         writer.wrapLine().write(`return { ${joinedDerivedIds} };`).dedent().write("}");
 
         if (debugMode) {
+            const interpretive = getFlagInterpretiveComment(
+                DERIVED_EAGER_DEBUG,
+                DERIVED_FLAG_INTERPRETIVE_MAP,
+            );
             writer.writeLine(",");
             writer.write(`${setterArgId} => ({ ${joinedDerivedIds} } = ${setterArgId}),`);
-            writer.wrapLine().write(`true)[0];`).dedent();
+            writer.wrapLine().write(`${interpretive}${DERIVED_EAGER_DEBUG})[0];`).dedent();
         } else {
             writer.writeLine(")").dedent(false);
         }
@@ -95,11 +102,80 @@ export function writeContextDeclaration(writer: RuntimeCodeWriter, directive: Te
     return writer;
 }
 
-// 把 setter 的赋值目标写进 setter：省略模式保留空位以维持模式与值的对应关系，
-// identifier 模式仅在调试模式下参与赋值，未参与的模式在两侧同时跳过
-// Write the setter assignment targets: omitted patterns keep empty slots so that patterns
-// stay aligned with their values, identifier patterns are assigned only in debug mode,
-// and patterns not taking part are skipped on both sides.
+export function writeSlotContextDeclaration(
+    writer: RuntimeCodeWriter,
+    directive: TemplateAttribute,
+) {
+    const parsedDirective = getParsedDirective(directive);
+    const context = parsedDirective?.context;
+    const pattern = parsedDirective?.patterns[0];
+    if (!context || !pattern || !pattern.declaredIdentifiers.size) {
+        return writer;
+    }
+
+    const internalId = generateIdentifiers.internal;
+    const setterArgId = generateIdentifiers.setterArg;
+    const debugMode = inputDescriptor.options.debug;
+    const declaredIds = Array.from(pattern.declaredIdentifiers);
+    const derivedId = (context.derivedId = ensureIdWithNumSuffix("_dctx"));
+    if (debugMode) {
+        writer.wrapLine().write(`let ${declaredIds.join(", ")};`);
+    }
+    writer.wrapLine().write(`const ${derivedId} = ${internalId}.derived(`).indent();
+    writer.write("() => {").indent(false);
+    writer.wrapLine().write("const ");
+    writeContextPatterns(writer, [pattern], true);
+    writer.write(` = ${context.argId};`).wrapLine();
+    writer.write(`return { ${declaredIds.join(", ")} };`);
+    writer.dedent().write("}");
+
+    if (!debugMode) {
+        const interpretive = getFlagInterpretiveComment(
+            DERIVED_NO_CHECK,
+            DERIVED_FLAG_INTERPRETIVE_MAP,
+        );
+        writer.write(`,\n${internalId}.UNDEF,\n${interpretive}${DERIVED_NO_CHECK}`);
+        writer.dedent().write(")");
+    } else {
+        const interpretive = getFlagInterpretiveComment(
+            DERIVED_EAGER_DEBUG | DERIVED_NO_CHECK,
+            DERIVED_FLAG_INTERPRETIVE_MAP,
+        );
+        writer.write(`,\n${setterArgId} => ({ ${declaredIds.join(", ")} } = ${setterArgId}),`);
+        writer.wrapLine().write(`${interpretive}${DERIVED_EAGER_DEBUG | DERIVED_NO_CHECK}`);
+        writer.dedent().write(")[0];");
+    }
+    return writer;
+}
+
+export function writeContextPatterns(
+    writer: RuntimeCodeWriter,
+    patterns: ParsedPattern[],
+    omitNull = false,
+    destructuring = false,
+) {
+    for (let i = 0; i < patterns.length; i++) {
+        const pattern = patterns[i];
+        const shouldWrite = !destructuring || !isArrayBindingNameIdentifier(pattern.node);
+        if (i && shouldWrite) {
+            writer.write(", ");
+        }
+        if (pattern.node) {
+            if (shouldWrite) {
+                writer.writeEditedScript(
+                    new CodeEditor(
+                        inputDescriptor.source.slice(...pattern.sourceRange),
+                        pattern.sourceRange[0],
+                    ),
+                );
+            }
+        } else if (!omitNull) {
+            writer.write(generateIdentifiers.getterArg);
+        }
+    }
+    return writer;
+}
+
 function writeSetterAssignment(
     writer: RuntimeCodeWriter,
     patterns: ParsedPattern[],
@@ -164,32 +240,4 @@ function writeIdentifierRefreshEffect(
         writer.wrapLine().write(`${assignment};`);
     }
     return writer.dedent().write("})");
-}
-
-export function writeContextPatterns(
-    writer: RuntimeCodeWriter,
-    patterns: ParsedPattern[],
-    omitNull = false,
-    destructuring = false,
-) {
-    for (let i = 0; i < patterns.length; i++) {
-        const pattern = patterns[i];
-        const shouldWrite = !destructuring || !isArrayBindingNameIdentifier(pattern.node);
-        if (i && shouldWrite) {
-            writer.write(", ");
-        }
-        if (pattern.node) {
-            if (shouldWrite) {
-                writer.writeEditedScript(
-                    new CodeEditor(
-                        inputDescriptor.source.slice(...pattern.sourceRange),
-                        pattern.sourceRange[0],
-                    ),
-                );
-            }
-        } else if (!omitNull) {
-            writer.write(generateIdentifiers.getterArg);
-        }
-    }
-    return writer;
 }

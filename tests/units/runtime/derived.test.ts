@@ -8,6 +8,7 @@ import {
     derivedDebug as derived,
 } from "../../../src/runtime/reactivity/derived";
 import { arrayFrom } from "../../../src/util/shared/arrays";
+import { DERIVED_EAGER_DEBUG, DERIVED_NO_CHECK } from "../../../src/util/shared/flags";
 import { currentDestruction } from "../../../src/runtime/state";
 import { constReact, react } from "../../../src/runtime/internal";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -78,7 +79,7 @@ describe("Not destructuring", () => {
                 value = v;
                 calls++;
             },
-            true,
+            DERIVED_EAGER_DEBUG,
         )[0];
 
         expect(value).toBe(2);
@@ -90,6 +91,14 @@ describe("Not destructuring", () => {
 
         expect(wrapper.$).toBe(4);
         expect(calls).toBe(2);
+    });
+
+    test("No-check flag keeps a dependency-free derived valid without warning", () => {
+        const value = derived(() => "static", undefined, DERIVED_NO_CHECK);
+        expect(value.$).toBe("static");
+        expect(warningMatcher).not.toHaveBeenCalled();
+        expect(value.$).toBe("static");
+        expect(warningMatcher).not.toHaveBeenCalled();
     });
 
     test("Whether debugging setter works", () => {

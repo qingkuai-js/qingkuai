@@ -60,11 +60,11 @@ import { markNeedSourcemap } from "../ts-ast/sundry";
 import { getLastElem } from "../../util/shared/arrays";
 import { parseContextPattern } from "../parser/script";
 import { analyzeInterpolation } from "./interpolation";
-import { isValidContextPattern } from "../ts-ast/assert";
 import { parseDirectiveValue } from "../parser/directive";
 import { analyzeResult, inputDescriptor } from "../state";
 import { ensureIdWithNumSuffix } from "../../util/compiler/sundry";
 import { walkBindingNameIdentifiers, walkTsNode } from "../ts-ast/walk";
+import { isValidContextPattern, isArrayBindingNameIdentifier } from "../ts-ast/assert";
 import { getPrevChainElementContext, getTemplateNodeContext } from "../../util/compiler/template";
 import { isRequiredValueDirective, shouldAnalyzeAttributeValue } from "../../util/compiler/assert";
 
@@ -136,6 +136,10 @@ export function analyzeDirective(node: TemplateNode, directive: TemplateAttribut
             if (directive.valueEnclosure !== AttributeValueEnclosure.None) {
                 const { patterns, keywordIndex, base, baseStartSourceIndex } =
                     parseDirectiveValue(directive)!;
+                const destructuredSlotContext =
+                    patterns.length === 1 &&
+                    !ts.isOmittedExpression(patterns[0]) &&
+                    !isArrayBindingNameIdentifier(patterns[0]);
                 const parsedDirective: ParsedDirective = {
                     src: {
                         directive,
@@ -146,6 +150,12 @@ export function analyzeDirective(node: TemplateNode, directive: TemplateAttribut
                     patterns: [],
                     baseStartSourceIndex,
                 };
+                if (destructuredSlotContext) {
+                    parsedDirective.context = {
+                        slot: true,
+                        argId: ensureIdWithNumSuffix("_ctx"),
+                    };
+                }
                 analyzeResult.template.parsedDirectives.set(directive, parsedDirective);
 
                 // from 关键字后方的插槽名称必须是静态字符串字面量

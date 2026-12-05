@@ -186,6 +186,7 @@ export interface ParsedPattern {
 export interface ParsedDirective {
     context?: {
         argId: string;
+        slot?: boolean;
         derivedId?: string;
         setterId?: string;
         plainRow?: boolean;

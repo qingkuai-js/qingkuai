@@ -35,3 +35,6 @@ export const COMP_SVG_NS = 1 << 2;
 export const ROW_PLAIN = 1 << 0;
 export const ROW_USES_ITEM = 1 << 1;
 export const ROW_USES_INDEX = 1 << 2;
+
+export const DERIVED_NO_CHECK = 1 << 0;
+export const DERIVED_EAGER_DEBUG = 1 << 1;
