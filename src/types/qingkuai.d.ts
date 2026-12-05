@@ -17,10 +17,6 @@ export namespace __qk__lsu {
     export type SlotContext<T extends (...args: any) => any> = Parameters<NonNullable<T>>[0];
 
     export const anyValue: any;
-    export const catchPayload: {
-        err: any;
-        retry: GeneralFunc;
-    };
     export const getListPair: {
         <T>(value: Set<T>): [T, T];
         <K, V>(value: Map<K, V>): [V, K];

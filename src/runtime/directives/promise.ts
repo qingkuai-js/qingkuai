@@ -4,7 +4,6 @@ import type { CancelablePromise, Destruction } from "#type-declarations/runtime"
 import { NIL } from "../constants";
 import { invokeRender } from "./render";
 import { NotPromise } from "../messages/error";
-import { shallowReact } from "../reactivity/value";
 import { renderEffect } from "../reactivity/effect";
 import { isThenable } from "../../util/shared/assert";
 import { objectAssign } from "../../util/shared/aliases";
@@ -22,13 +21,8 @@ export function promiseBlock(
     let pms: CancelablePromise | null;
     let destruction: Destruction | null;
 
-    const retryToken = shallowReact(0);
     const componentInstance = currentInstance!;
     const parentDestruction = currentDestruction;
-
-    const retry = () => {
-        retryToken.$++;
-    };
 
     // 待办：添加端到端测试
     // TODO: Add end-to-end tests
@@ -59,12 +53,9 @@ export function promiseBlock(
                 changeState(PROMISE_SETTLED, renderThen, result);
             },
             reason => {
-                changeState(PROMISE_SETTLED, renderCatch, { err: reason, retry });
+                changeState(PROMISE_SETTLED, renderCatch, reason);
             },
         );
-
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        retryToken.$;
     });
 }
 

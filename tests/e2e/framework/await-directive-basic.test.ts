@@ -64,7 +64,7 @@ const scenario: E2EScenarioInput = {
                 </p>
                 <p
                     id="branch-catch"
-                    #catch={{ err: { msg, code } }}
+                    #catch={{ msg, code }}
                 >
                     Rejected {code}: {msg}
                 </p>
