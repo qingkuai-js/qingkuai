@@ -668,10 +668,12 @@ function writeSlotContextMarking(
     nodeContext: TemplateNodeContext,
 ) {
     let hasItem = false;
+    const quotedName = stringify(slotName);
     writer.wrapLine();
     writer.gtdii.push(writer.length);
-    writer.write(`${LSC.GET_TYPE_DELAY_MARKING}(`);
-    writer.write(stringify(slotName), slotNameRange).write(", ").write("{", tagNameRange[0]);
+    writer.write(`${LSC.GET_TYPE_DELAY_MARKING}("`);
+    writer.write(quotedName.slice(1, -1), slotNameRange);
+    writer.write('", ').write("{", tagNameRange[0]);
 
     for (const attribute of nodeContext.staticAttributes) {
         if ("name" === attribute.name.raw) {
