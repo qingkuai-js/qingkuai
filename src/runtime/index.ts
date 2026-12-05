@@ -17,6 +17,8 @@ export type {
     ComponentExports,
     ComponentContexts,
     ComponentShape,
+    DeclareSlot,
+    DeclareSlots,
     DeclareComponent,
     HtmlBlockOptions,
 } from "#type-declarations/runtime-ex";

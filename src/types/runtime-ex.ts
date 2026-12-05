@@ -143,6 +143,49 @@ export type ComponentRefs<T extends QingkuaiComponent<any>> = ComponentMember<T,
 export type ComponentSlots<T extends QingkuaiComponent<any>> = ComponentMember<T, "slots">;
 
 /**
+ * Declares the context type of a single slot in `Meta["slots"]`.
+ *
+ * Every slot of the contract is a `(context: {...}) => void` function; this
+ * helper removes the need to repeat the signature. Omitting the type parameter
+ * declares a slot without context.
+ *
+ * Examples:
+ * ```ts
+ * interface Meta {
+ *     slots: {
+ *         main: DeclareSlot<{ title: string }>
+ *     }
+ * }
+ * ```
+ *
+ * @template T The slot context object type.
+ */
+export type DeclareSlot<T extends object = {}> = (context: T) => void;
+
+/**
+ * Declares a slots contract from slot-name/context-object pairs.
+ *
+ * Each entry expands to `DeclareSlot<context>`; the optional modifier of a
+ * slot name is preserved, so required and optional slots are expressed with
+ * `?` as usual.
+ *
+ * Examples:
+ * ```ts
+ * interface Meta {
+ *     slots: DeclareSlots<{
+ *         main: { title: string }
+ *         footer?: { year: number }
+ *     }>
+ * }
+ * ```
+ *
+ * @template T A mapping from slot names to context object types.
+ */
+export type DeclareSlots<T extends Record<string, object>> = {
+    [K in keyof T]: DeclareSlot<Extract<T[K], object>>;
+};
+
+/**
  * Extracts the **contexts contract** of a Qingkuai component.
  *
  * The contexts contract describes the key/value mapping the component writes
