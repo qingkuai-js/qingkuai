@@ -87,7 +87,35 @@ function writePackageVersion(version: string) {
     nodeFs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
 }
 
+// 按发布 workflow 的顺序检查打包产物，结束时恢复 package.json 并删除 tarball
+// Validate the package exactly as the release workflow does, then restore package.json
+// and remove the tarball.
+function runPreflight() {
+    const packageJsonPath = "package.json";
+    const originalPackageJson = readSync(packageJsonPath);
+    let tarball: string | undefined;
+
+    try {
+        runVisible("npm run build");
+        runVisible("pnpm exec tsx scripts/strip-install-scripts.ts");
+
+        const packed = JSON.parse(run("npm pack --json")) as Array<{ filename: string }>;
+        if (packed.length !== 1 || !packed[0]?.filename) {
+            throw new Error(`Expected exactly one packed tarball, got ${JSON.stringify(packed)}`);
+        }
+
+        tarball = packed[0].filename;
+        runVisible(`pnpm exec tsx scripts/verify-package.ts "${tarball}"`);
+    } finally {
+        if (tarball) {
+            nodeFs.rmSync(tarball, { force: true });
+        }
+        nodeFs.writeFileSync(packageJsonPath, originalPackageJson);
+    }
+}
+
 function main() {
+    const dryRun = process.argv.includes("--dry-run");
     const originalBranch = getCurrentBranch();
     if (!originalBranch) {
         throw new Error(
@@ -97,6 +125,13 @@ function main() {
 
     try {
         ensureCleanWorkingTree();
+
+        if (dryRun) {
+            console.log("Running release preflight: build, strip, pack and verify...");
+            runPreflight();
+            console.log("Release preflight passed.");
+            return;
+        }
 
         const currentBranch = getCurrentBranch();
         if (currentBranch !== MAIN_BRANCH) {
