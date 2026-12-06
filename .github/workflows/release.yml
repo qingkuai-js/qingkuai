@@ -18,6 +18,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout source
@@ -44,6 +45,19 @@ jobs:
 
           package_version="$(node -p 'require("./package.json").version')"
           echo "value=v$package_version" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure release source is on main
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          git fetch origin main --tags --prune
+          if [[ "$EVENT_NAME" == "push" ]] || git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
+            target="$(git rev-list -n1 "refs/tags/$TAG")"
+          else
+            target="$GITHUB_SHA"
+          fi
+          git merge-base --is-ancestor "$target" origin/main
 
       - name: Ensure tag exists on workflow dispatch
         if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -118,8 +132,23 @@ jobs:
           TAG: ${{ steps.tag.outputs.value }}
         run: pnpm exec tsx scripts/release-helper.ts validate-tag "$TAG"
 
+      - name: Run lint
+        run: pnpm run lint
+
+      - name: Run typecheck
+        run: pnpm run typecheck
+
+      - name: Run unit tests
+        run: pnpm run test:units
+
       - name: Build package
         run: pnpm run build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        run: pnpm exec playwright test --project=chromium-debug --project=chromium-non-debug
 
       - name: Strip install-time lifecycle scripts from published package
         run: pnpm exec tsx scripts/strip-install-scripts.ts
@@ -137,8 +166,12 @@ jobs:
       - name: Verify packed package
         run: pnpm exec tsx scripts/verify-package.ts
 
-      - name: Publish package to npm (Trusted Publishing)
-        run: npm publish --access public --provenance
+      - name: Publish the verified tarball to npm (Trusted Publishing)
+        run: npm publish qingkuai-*.tgz --access public --provenance
+
+      - name: Sync npmmirror
+        continue-on-error: true
+        run: curl -fsS -X PUT 'https://registry-direct.npmmirror.com/-/package/qingkuai/syncs'
 
       - name: Generate release notes from CHANGELOG
         id: notes

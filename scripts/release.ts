@@ -54,6 +54,14 @@ function ensureChangelogEntryExists(version: string) {
     }
 }
 
+// 标签一旦存在就不能重复创建，避免把已有发布覆盖成新提交
+// A tag must not be recreated, otherwise an existing release would be overwritten.
+function ensureTagDoesNotExist(tag: string) {
+    if (run(`git tag -l "${tag}"`)) {
+        throw new Error(`Tag ${tag} already exists`);
+    }
+}
+
 // 将版本号最后一位 +1，如 1.0.83 → 1.0.84
 // Bump the last segment of the version, e.g. 1.0.83 → 1.0.84.
 function bumpVersion(version: string): string {
@@ -79,7 +87,35 @@ function writePackageVersion(version: string) {
     nodeFs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
 }
 
+// 按发布 workflow 的顺序检查打包产物，结束时恢复 package.json 并删除 tarball
+// Validate the package exactly as the release workflow does, then restore package.json
+// and remove the tarball.
+function runPreflight() {
+    const packageJsonPath = "package.json";
+    const originalPackageJson = readSync(packageJsonPath);
+    let tarball: string | undefined;
+
+    try {
+        runVisible("npm run build");
+        runVisible("pnpm exec tsx scripts/strip-install-scripts.ts");
+
+        const packed = JSON.parse(run("npm pack --json")) as Array<{ filename: string }>;
+        if (packed.length !== 1 || !packed[0]?.filename) {
+            throw new Error(`Expected exactly one packed tarball, got ${JSON.stringify(packed)}`);
+        }
+
+        tarball = packed[0].filename;
+        runVisible(`pnpm exec tsx scripts/verify-package.ts "${tarball}"`);
+    } finally {
+        if (tarball) {
+            nodeFs.rmSync(tarball, { force: true });
+        }
+        nodeFs.writeFileSync(packageJsonPath, originalPackageJson);
+    }
+}
+
 function main() {
+    const dryRun = process.argv.includes("--dry-run");
     const originalBranch = getCurrentBranch();
     if (!originalBranch) {
         throw new Error(
@@ -90,6 +126,13 @@ function main() {
     try {
         ensureCleanWorkingTree();
 
+        if (dryRun) {
+            console.log("Running release preflight: build, strip, pack and verify...");
+            runPreflight();
+            console.log("Release preflight passed.");
+            return;
+        }
+
         const currentBranch = getCurrentBranch();
         if (currentBranch !== MAIN_BRANCH) {
             console.log(`Current branch is ${currentBranch}, switching to ${MAIN_BRANCH}...`);
@@ -98,21 +141,28 @@ function main() {
 
         ensureMainInSyncWithRemote();
 
-        const version = resolveVersionArg() ?? bumpVersion(readPackageVersion());
+        const currentVersion = readPackageVersion();
+        const version = resolveVersionArg() ?? bumpVersion(currentVersion);
         if (!VERSION_RE.test(version)) {
             throw new Error(`Invalid version: ${version} (expected x.y.z format)`);
         }
 
         ensureChangelogEntryExists(version);
 
-        writePackageVersion(version);
-        console.log(`Version bumped to ${version}`);
-        runVisible("git add package.json");
-        runVisible(`git commit -m "release: bump version to ${version}"`);
-
         const tag = `v${version}`;
+        ensureTagDoesNotExist(tag);
+
+        if (version === currentVersion) {
+            console.log(`Version is already ${version}; skipping the bump commit`);
+        } else {
+            writePackageVersion(version);
+            console.log(`Version bumped to ${version}`);
+            runVisible("git add package.json");
+            runVisible(`git commit -m "release: bump version to ${version}"`);
+            runVisible(`git push origin ${MAIN_BRANCH}`);
+        }
+
         runVisible(`git tag ${tag}`);
-        runVisible(`git push origin ${MAIN_BRANCH}`);
         runVisible(`git push origin ${tag}`);
         console.log(`Pushed tag ${tag} to trigger the release workflow`);
     } finally {
