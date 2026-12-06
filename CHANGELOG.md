@@ -1,5 +1,52 @@
 # Changelog
 
+## [1.0.105](https://github.com/qingkuai-js/qingkuai/compare/v1.0.104...v1.0.105) (2026-12-06)
+
+### Features
+
+- add `DeclareSlot` / `DeclareSlots` helper types and typed slot outlet contexts in check mode ([81e58a6](https://github.com/qingkuai-js/qingkuai/commit/81e58a6), [b953c1e](https://github.com/qingkuai-js/qingkuai/commit/b953c1e), [936adfb](https://github.com/qingkuai-js/qingkuai/commit/936adfb), [1eacde1](https://github.com/qingkuai-js/qingkuai/commit/1eacde1))
+- keep destructured slot contexts reactive ([4197669](https://github.com/qingkuai-js/qingkuai/commit/4197669), [7d54933](https://github.com/qingkuai-js/qingkuai/commit/7d54933))
+- allow same-named slots in mutually exclusive branches ([8860d13](https://github.com/qingkuai-js/qingkuai/commit/8860d13), [88e9eab](https://github.com/qingkuai-js/qingkuai/commit/88e9eab))
+- expose static slot directive names and parsed directive snapshots on intermediate results ([970dd8f](https://github.com/qingkuai-js/qingkuai/commit/970dd8f), [292ae8e](https://github.com/qingkuai-js/qingkuai/commit/292ae8e))
+- mark context identifier positions in compile output ([c3a9859](https://github.com/qingkuai-js/qingkuai/commit/c3a9859))
+- expand the delegated event set, add the `|native` modifier, and route `dblclick` through the delegated path ([c7a1e5a](https://github.com/qingkuai-js/qingkuai/commit/c7a1e5a), [1bca96b](https://github.com/qingkuai-js/qingkuai/commit/1bca96b), [040e3d8](https://github.com/qingkuai-js/qingkuai/commit/040e3d8), [22472d5](https://github.com/qingkuai-js/qingkuai/commit/22472d5))
+- inherit the namespace of components and slot content, and warn when `#target` moves nodes across namespaces ([91a4df4](https://github.com/qingkuai-js/qingkuai/commit/91a4df4), [76ba84a](https://github.com/qingkuai-js/qingkuai/commit/76ba84a))
+- keep the runtime alive after a callback throws ([932b886](https://github.com/qingkuai-js/qingkuai/commit/932b886))
+
+### Refactors
+
+- store TypeScript node context flags as a bitmask ([f068627](https://github.com/qingkuai-js/qingkuai/commit/f068627))
+- carry component namespaces as flags and fold the destruction disposed bit into the flag field ([b87817c](https://github.com/qingkuai-js/qingkuai/commit/b87817c), [cba682d](https://github.com/qingkuai-js/qingkuai/commit/cba682d))
+- split debug-only reactive entry points ([0ce75ee](https://github.com/qingkuai-js/qingkuai/commit/0ce75ee))
+- extract regex sources into top-level constants, flatten selector operation types, and drop redundant attribute fallbacks and bundle literals ([5b0417b](https://github.com/qingkuai-js/qingkuai/commit/5b0417b), [bfcdc53](https://github.com/qingkuai-js/qingkuai/commit/bfcdc53), [ccf5d4f](https://github.com/qingkuai-js/qingkuai/commit/ccf5d4f), [92bc1b6](https://github.com/qingkuai-js/qingkuai/commit/92bc1b6), [74a082d](https://github.com/qingkuai-js/qingkuai/commit/74a082d))
+
+### Improvements
+
+- render list rows from plain context values and keep the row debug setter out of production builds ([5ef5b8d](https://github.com/qingkuai-js/qingkuai/commit/5ef5b8d), [e5a89a2](https://github.com/qingkuai-js/qingkuai/commit/e5a89a2))
+- reduce runtime overhead by sharing accessor and proxy handler methods, dropping proxy-only wrapper fields, caching delegated event keys, settling update cascades within one microtask, and skipping the SVG property fast path ([0730dc5](https://github.com/qingkuai-js/qingkuai/commit/0730dc5), [8744e9e](https://github.com/qingkuai-js/qingkuai/commit/8744e9e), [af5f006](https://github.com/qingkuai-js/qingkuai/commit/af5f006), [1f74882](https://github.com/qingkuai-js/qingkuai/commit/1f74882), [d2ad55c](https://github.com/qingkuai-js/qingkuai/commit/d2ad55c))
+- omit redundant closing tags from static fragments ([c13582b](https://github.com/qingkuai-js/qingkuai/commit/c13582b))
+- run build and smoke checks on Linux, Windows and macOS, pin the e2e jobs to Ubuntu 24.04, run npm through the shell on Windows, and run lint on pre-push ([4c554e4](https://github.com/qingkuai-js/qingkuai/commit/4c554e4), [de8a61a](https://github.com/qingkuai-js/qingkuai/commit/de8a61a), [d078691](https://github.com/qingkuai-js/qingkuai/commit/d078691), [6964b4a](https://github.com/qingkuai-js/qingkuai/commit/6964b4a))
+
+### Fixes
+
+- refresh and initialize destructured values in plain and wrapped list rows, bind the row context argument for pattern-less plain rows, rewrite shorthand context references in list rows, avoid context pattern names when allocating row arguments, and materialize row context identifiers in debug mode ([2893c2a](https://github.com/qingkuai-js/qingkuai/commit/2893c2a), [8f22ac8](https://github.com/qingkuai-js/qingkuai/commit/8f22ac8), [1b064e2](https://github.com/qingkuai-js/qingkuai/commit/1b064e2), [efeed27](https://github.com/qingkuai-js/qingkuai/commit/efeed27), [4343cc8](https://github.com/qingkuai-js/qingkuai/commit/4343cc8), [46c387d](https://github.com/qingkuai-js/qingkuai/commit/46c387d))
+- generate directive chains after the slot directive, avoid duplicate html blocks on slot content, wrap text-only default slots in check mode, and keep slot name quotes out of the intermediate index map ([f383200](https://github.com/qingkuai-js/qingkuai/commit/f383200), [1f4b042](https://github.com/qingkuai-js/qingkuai/commit/1f4b042), [f0f5a3c](https://github.com/qingkuai-js/qingkuai/commit/f0f5a3c), [32965ce](https://github.com/qingkuai-js/qingkuai/commit/32965ce))
+- stop reporting unnecessary empty `qk:spread` and `#scope` when only global styles exist ([70bb4d3](https://github.com/qingkuai-js/qingkuai/commit/70bb4d3), [b02a384](https://github.com/qingkuai-js/qingkuai/commit/b02a384))
+- keep conditional chains across blank text and comment nodes, preserve static text before a text separator, and report shadowed chain directives ([fdd1de9](https://github.com/qingkuai-js/qingkuai/commit/fdd1de9), [36943d8](https://github.com/qingkuai-js/qingkuai/commit/36943d8), [4722da7](https://github.com/qingkuai-js/qingkuai/commit/4722da7), [210af47](https://github.com/qingkuai-js/qingkuai/commit/210af47), [782a961](https://github.com/qingkuai-js/qingkuai/commit/782a961))
+- reject assignments to read-only context bindings and duplicate context identifiers, and reject context patterns made only of omitted elements ([dc45347](https://github.com/qingkuai-js/qingkuai/commit/dc45347), [2f008ab](https://github.com/qingkuai-js/qingkuai/commit/2f008ab), [3dbabec](https://github.com/qingkuai-js/qingkuai/commit/3dbabec))
+- reject top-level `await` and `return`, reserved identifiers in templates, unsupported attributes on embedded language tags, and missing event listener names ([47a5881](https://github.com/qingkuai-js/qingkuai/commit/47a5881), [9f77606](https://github.com/qingkuai-js/qingkuai/commit/9f77606), [09f6c61](https://github.com/qingkuai-js/qingkuai/commit/09f6c61), [7335d45](https://github.com/qingkuai-js/qingkuai/commit/7335d45), [fd719d4](https://github.com/qingkuai-js/qingkuai/commit/fd719d4))
+- reject duplicate props after camelCase normalization and intrinsic marks in loop initializers, apply `requireReactivityMark` to uninitialized declarations, and handle missing arguments in `watchExp` and `setContextExp` ([8f1ae7b](https://github.com/qingkuai-js/qingkuai/commit/8f1ae7b), [22fea9c](https://github.com/qingkuai-js/qingkuai/commit/22fea9c), [b2d6169](https://github.com/qingkuai-js/qingkuai/commit/b2d6169), [1f43cdf](https://github.com/qingkuai-js/qingkuai/commit/1f43cdf))
+- keep standalone parsers from polluting compiler state ([c46d0f7](https://github.com/qingkuai-js/qingkuai/commit/c46d0f7))
+- make component types visible to quick info, surface syntax errors in export declarations, and validate component export bindings in check mode ([84a3f7b](https://github.com/qingkuai-js/qingkuai/commit/84a3f7b), [289aca1](https://github.com/qingkuai-js/qingkuai/commit/289aca1), [06543f4](https://github.com/qingkuai-js/qingkuai/commit/06543f4))
+- parse slot content and `qk:spread` subtrees in the insertion point namespace, and write SVG attributes as attributes ([b0158ae](https://github.com/qingkuai-js/qingkuai/commit/b0158ae), [ad0ad8b](https://github.com/qingkuai-js/qingkuai/commit/ad0ad8b), [50d8c29](https://github.com/qingkuai-js/qingkuai/commit/50d8c29), [290e7f1](https://github.com/qingkuai-js/qingkuai/commit/290e7f1))
+- return reactive elements from array methods over a store ([9a5644d](https://github.com/qingkuai-js/qingkuai/commit/9a5644d))
+- align delegated events with native propagation and event object behavior, generate keyed selectors in debug builds, and escape interpolation markers in generated template literals ([2ce865e](https://github.com/qingkuai-js/qingkuai/commit/2ce865e), [f3f2770](https://github.com/qingkuai-js/qingkuai/commit/f3f2770), [20adfab](https://github.com/qingkuai-js/qingkuai/commit/20adfab))
+- prevent effects created inside `noTracking` from linking dependencies to the active effect ([1fd9fb7](https://github.com/qingkuai-js/qingkuai/commit/1fd9fb7))
+
+### Tests
+
+- raise compiler coverage above 95% and cover delegated events, slot content selector dispatch, effect exceptions, and generated internal ids ([1e454e8](https://github.com/qingkuai-js/qingkuai/commit/1e454e8), [012d7bb](https://github.com/qingkuai-js/qingkuai/commit/012d7bb), [2c768e4](https://github.com/qingkuai-js/qingkuai/commit/2c768e4), [b404f0b](https://github.com/qingkuai-js/qingkuai/commit/b404f0b), [b28cfd8](https://github.com/qingkuai-js/qingkuai/commit/b28cfd8))
+
 ## [1.0.104](https://github.com/qingkuai-js/qingkuai/compare/v1.0.103...v1.0.104) (2026-10-29)
 
 ### Features
