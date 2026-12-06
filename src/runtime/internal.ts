@@ -1,13 +1,11 @@
 export {
-    react,
     constReact,
-    shallowReact,
     shallowConstReact,
     destructuringReact,
     destructuringConstReact,
     destructuringShallowReact,
-    destructuringShallowConstReact
-} from "./reactivity/value"
+    destructuringShallowConstReact,
+} from "./reactivity/value";
 
 export {
     setText,
@@ -17,8 +15,10 @@ export {
     insertBefore,
     getChildAsText,
     getSiblingAsText,
-    createFragmentGetter
-} from "./dom"
+    createSvgFragmentGetter,
+    createHtmlFragmentGetter,
+    createInheritedFragmentGetter,
+} from "./dom";
 
 export {
     bindInputGroup,
@@ -26,8 +26,8 @@ export {
     bindInputNumber,
     bindSelectValue,
     bindInputChecked,
-    bindHandleReceiver
-} from "./reference"
+    bindHandleReceiver,
+} from "./reference";
 
 export {
     watch,
@@ -37,8 +37,8 @@ export {
     postWatch,
     postEffect,
     syncWatch,
-    syncEffect
-} from "./reactivity/effect"
+    syncEffect,
+} from "./reactivity/effect";
 
 export {
     init,
@@ -58,22 +58,33 @@ export {
     onAfterDestroy,
     renderComponent,
     setContextGetter,
-    dynamicComponent
-} from "./component"
+    dynamicComponent,
+} from "./component";
 
-export { htmlBlock } from "./directives/html"
-export { toRaw } from "../util/runtime/sundry"
-export { renderSlot } from "./directives/slot"
-export { targetBlock } from "./directives/target"
-export { renderEffect } from "./reactivity/effect"
-export { promiseBlock } from "./directives/promise"
-export { alias, destructuringAlias } from "./debug"
-export { makeExpGetter } from "../util/runtime/sundry"
-export { conditionBlock } from "./directives/condition"
-export { noTrackingToRaw } from "./reactivity/optimization"
-export { objectAssign, call } from "../util/shared/aliases"
-export { listBlock, keyedListBlock } from "./directives/list"
-export { NIL, UNDEF, NOOP, REFERENCE_VALUE } from "./constants"
-export { derived, destructuringDerived } from "./reactivity/derived"
-export { listen, createEventWrapper, initEvents, delegate } from "./event"
-export { setAttribute, setClassName, setSelectValue, setXlinkAttribute } from "./attribute"
+export {
+    setAttribute,
+    setSelectValue,
+    setHtmlAttribute,
+    setHtmlClassName,
+    setClassAttribute,
+    setXlinkAttribute,
+} from "./attribute";
+
+export { htmlBlock } from "./directives/html";
+export { toRaw } from "../util/runtime/sundry";
+export { renderSlot } from "./directives/slot";
+export { targetBlock } from "./directives/target";
+export { renderEffect } from "./reactivity/effect";
+export { promiseBlock } from "./directives/promise";
+export { alias, destructuringAlias } from "./debug";
+export { makeExpGetter } from "../util/runtime/sundry";
+export { conditionBlock } from "./directives/condition";
+export { noTrackingToRaw } from "./reactivity/optimization";
+export { objectAssign, call } from "../util/shared/aliases";
+export { destructuringDerived } from "./reactivity/derived";
+export { listBlock, keyedListBlock } from "./directives/list";
+export { NIL, UNDEF, NOOP, REFERENCE_VALUE } from "./constants";
+export { listen, createEventWrapper, initEvents, delegate } from "./event";
+
+export { derivedDebug as derived } from "./reactivity/derived";
+export { reactDebug as react, shallowReactDebug as shallowReact } from "./reactivity/value";

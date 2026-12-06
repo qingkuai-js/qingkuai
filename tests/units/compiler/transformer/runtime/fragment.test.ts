@@ -1,31 +1,38 @@
-import type { Pair } from "#type-declarations/tools"
+import type { Pair } from "#type-declarations/tools";
 
 import {
     matchTemplateNodesAnchorId,
     matchTemplateNodesRuntimeId,
     matchGeneratedFragmentDebug,
-    matchGeneratedFragmentNonDebug
-} from "./_match"
-import { describe, expect, test } from "vitest"
-import { compile } from "../../../../../src/compiler/compile"
-import { WhitespaceMode } from "../../../../../src/compiler/enums"
-import { formatSourceCode } from "../../../../../src/util/shared/sundry"
+    matchGeneratedFragmentNonDebug,
+} from "./_match";
+import { describe, expect, test } from "vitest";
+import { compile } from "../../../../../src/compiler/compile";
+import { WhitespaceMode } from "../../../../../src/compiler/enums";
+import { formatSourceCode } from "../../../../../src/util/shared/sundry";
 
 function getRandomDirective() {
     return ["#if={bool}", "#for={3}", "#target={document.body}", "#await={promise}"][
         Math.floor(Math.random() * 4)
-    ]
+    ];
+}
+
+// 纯文本片段与命名空间无关、沿用固定解析入口，只有含标签的片段才按实例继承命名空间
+// Text-only fragments are namespace independent and keep the fixed parse entry;
+// only fragments containing tags inherit the namespace of their instance.
+function expectedFragmentGetter(content: string) {
+    return content.includes("<") ? "createInheritedFragmentGetter" : "createHtmlFragmentGetter";
 }
 
 describe("debug mode", () => {
-    const matchGeneratedFragment = matchGeneratedFragmentDebug
+    const matchGeneratedFragment = matchGeneratedFragmentDebug;
 
     test("Empty content", () => {
-        matchGeneratedFragment("", "")
+        matchGeneratedFragment("", "");
         matchGeneratedFragment("", "", {
-            debug: true
-        })
-    })
+            debug: true,
+        });
+    });
 
     describe("Whitespace rule", () => {
         test("trim", () => {
@@ -34,19 +41,19 @@ describe("debug mode", () => {
                 ["  1 2  3   0  ", "1 2  3   0"],
                 ["\n<div>\n\t...\n</div>", "<div>...</div>"],
                 ["\n<div>\n\t1 2  3   0\n</div>", "<div>1 2  3   0</div>"],
-                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div><p>1 2  3   0</p></div>"]
-            ]
+                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div><p>1 2  3   0</p></div>"],
+            ];
             for (const [from, to] of data) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`,
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
                     {
-                        whitespace: WhitespaceMode.Trim
-                    }
-                )
+                        whitespace: WhitespaceMode.Trim,
+                    },
+                );
             }
-            matchGeneratedFragment("    ", "")
-        })
+            matchGeneratedFragment("    ", "");
+        });
 
         test("preserve", () => {
             const data: Pair<string>[] = [
@@ -57,19 +64,19 @@ describe("debug mode", () => {
                 ["\n<div>\n\t1 2  3   0\n</div>", "\\n<div>\\n\t1 2  3   0\\n</div>"],
                 [
                     "<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>",
-                    "<div>\\n\t<p>\\n\t\t1 2  3   0\\n\t</p>\\n</div>"
-                ]
-            ]
+                    "<div>\\n\t<p>\\n\t\t1 2  3   0\\n\t</p>\\n</div>",
+                ],
+            ];
             for (const [from, to] of data) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`,
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
                     {
-                        whitespace: WhitespaceMode.Preserve
-                    }
-                )
+                        whitespace: WhitespaceMode.Preserve,
+                    },
+                );
             }
-        })
+        });
 
         test("collapse", () => {
             const data: Pair<string>[] = [
@@ -78,18 +85,18 @@ describe("debug mode", () => {
                 ["  1 2  3   0  ", " 1 2 3 0 "],
                 ["\n<div>\n\t...\n</div>", " <div> ... </div>"],
                 ["\n<div>\n\t1 2  3   0\n</div>", " <div> 1 2 3 0 </div>"],
-                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div> <p> 1 2 3 0 </p> </div>"]
-            ]
+                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div> <p> 1 2 3 0 </p> </div>"],
+            ];
             for (const [from, to] of data) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`,
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
                     {
-                        whitespace: WhitespaceMode.Collapse
-                    }
-                )
+                        whitespace: WhitespaceMode.Collapse,
+                    },
+                );
             }
-        })
+        });
 
         test("trim-collapse", () => {
             const data: Pair<string>[] = [
@@ -97,23 +104,23 @@ describe("debug mode", () => {
                 ["  1 2  3   0  ", "1 2 3 0"],
                 ["\n<div>\n\t...\n</div>", "<div>...</div>"],
                 ["\n<div>\n\t1 2  3   0\n</div>", "<div>1 2 3 0</div>"],
-                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div><p>1 2 3 0</p></div>"]
-            ]
+                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div><p>1 2 3 0</p></div>"],
+            ];
             for (const [from, to] of data) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`
-                )
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
+                );
             }
-            matchGeneratedFragment("    ", "")
-        })
-    })
+            matchGeneratedFragment("    ", "");
+        });
+    });
 
     test("Single tag", () => {
         matchGeneratedFragment(
             " <div> </div> ",
-            `const _getFragment1 = _.createFragmentGetter(\`<div></div>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<div></div>\`)`,
+        );
 
         matchGeneratedFragment(
             `
@@ -122,46 +129,46 @@ describe("debug mode", () => {
                 </lang-js>
                 <span> 1 2  3   0</span>
             `,
-            `const _getFragment2 = _.createFragmentGetter(\`<span>1 2 3 0</span>\`)`
-        )
+            `const _getFragment2 = _.createInheritedFragmentGetter(\`<span>1 2 3 0</span>\`)`,
+        );
 
         const nodeList = matchGeneratedFragment(
             "<div>{a}</div>",
-            `const _getFragment1 = _.createFragmentGetter(\`<div> </div>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<div> </div>\`)`,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[0], "_div1"],
-            [nodeList[0].children[0], "_text1"]
-        ])
-    })
+            [nodeList[0].children[0], "_text1"],
+        ]);
+    });
 
     test("Comment tag", () => {
         matchGeneratedFragment(
             "<!-- xxx -->",
-            `const _getFragment1 = _.createFragmentGetter(\`<!-- xxx -->\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<!-- xxx -->\`)`,
+        );
 
         matchGeneratedFragment(
             `
                 <!-- a -->
                 <!-- b -->
             `,
-            `const _getFragment1 = _.createFragmentGetter(\`<!-- a --><!-- b -->\`)`
-        )
-    })
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<!-- a --><!-- b -->\`)`,
+        );
+    });
 
     test("Self-closing tag", () => {
         matchGeneratedFragment(
             "<input class='container' />",
-            `const _getFragment1 = _.createFragmentGetter(\`<input class=container>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<input class=container>\`)`,
+        );
 
         const nodeList = matchGeneratedFragment(
             "<input !id />",
-            `const _getFragment1 = _.createFragmentGetter(\`<input>\`)`
-        )
-        matchTemplateNodesRuntimeId([[nodeList[0], "_input1"]])
-    })
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<input>\`)`,
+        );
+        matchTemplateNodesRuntimeId([[nodeList[0], "_input1"]]);
+    });
 
     test("Spread tag", () => {
         let nodeList = matchGeneratedFragment(
@@ -170,9 +177,9 @@ describe("debug mode", () => {
                     <button @click={() => {}}></button>
                 </qk:spread>
             `,
-            `const _getFragment1 = _.createFragmentGetter(\`<button></button>\`)`
-        )
-        matchTemplateNodesRuntimeId([[nodeList[1].children[1], "_button1"]])
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<button></button>\`)`,
+        );
+        matchTemplateNodesRuntimeId([[nodeList[1].children[1], "_button1"]]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -182,13 +189,13 @@ describe("debug mode", () => {
                     </qk:spread>
                 </qk:spread>
             `,
-            `const _getFragment1 = _.createFragmentGetter(\`name:<span> </span>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`name:<span> </span>\`)`,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1].children[1], "_span1"],
-            [nodeList[1].children[1].children[1].children[0], "_text1"]
-        ])
-    })
+            [nodeList[1].children[1].children[1].children[0], "_text1"],
+        ]);
+    });
 
     test("Directives", () => {
         let nodeList = matchGeneratedFragment(
@@ -196,15 +203,15 @@ describe("debug mode", () => {
                 <div #for={item of 3}>{item}</div>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div> </div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div> </div>\`)
+            `,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[1], "_div1"],
-            [nodeList[1].children[0], "_text2"]
-        ])
-        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
+            [nodeList[1].children[0], "_text2"],
+        ]);
+        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -218,25 +225,25 @@ describe("debug mode", () => {
                 </div>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div> </div>\`)
-                const _getFragment3 = _.createFragmentGetter(\`<p> </p>\`)
-                const _getFragment4 = _.createFragmentGetter(\`<div><p>no content</p></div>\`)
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div> </div>\`)
+                const _getFragment3 = _.createInheritedFragmentGetter(\`<p> </p>\`)
+                const _getFragment4 = _.createInheritedFragmentGetter(\`<div><p>no content</p></div>\`)
             `,
             {
-                debug: true
-            }
-        )
+                debug: true,
+            },
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[3], "_text1"]
-        ])
+            [nodeList[3], "_text1"],
+        ]);
         matchTemplateNodesRuntimeId([
             [nodeList[1], "_div1"],
             [nodeList[1].children[1], "_p1"],
-            [nodeList[1].children[1].children[0], "_text3"]
-        ])
-    })
+            [nodeList[1].children[1].children[0], "_text3"],
+        ]);
+    });
 
     test("Convert preceding text anchor to comment anchor when static text follows", () => {
         const nodeList = matchGeneratedFragment(
@@ -245,23 +252,23 @@ describe("debug mode", () => {
                 <qk:spread #elif={"x"}>{"x"}</qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` <!><!> \`)
-                const _getFragment2 = _.createFragmentGetter(\` \`)
+                const _getFragment1 = _.createInheritedFragmentGetter(\` <!> <!> \`)
+                const _getFragment2 = _.createHtmlFragmentGetter(\` \`)
             `,
             {
-                whitespace: WhitespaceMode.Collapse
-            }
-        )
+                whitespace: WhitespaceMode.Collapse,
+            },
+        );
 
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[3], "_text1"]
-        ])
+            [nodeList[3], "_text1"],
+        ]);
         matchTemplateNodesRuntimeId([
             [nodeList[1], "_text1"],
-            [nodeList[3].children[0], "_text3"]
-        ])
-    })
+            [nodeList[3].children[0], "_text3"],
+        ]);
+    });
 
     test("Top-level directive root keeps anchor in fragment", () => {
         const nodeList = matchGeneratedFragment(
@@ -269,32 +276,32 @@ describe("debug mode", () => {
                 <div #for={item of [1, 2]}>{item}</div>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div> </div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div> </div>\`)
+            `,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[1], "_div1"],
-            [nodeList[1].children[0], "_text2"]
-        ])
-        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
-    })
+            [nodeList[1].children[0], "_text2"],
+        ]);
+        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
+    });
 
     test("replaceWithText selection should not be rewritten to getSibling", () => {
         const input = formatSourceCode(`
             <Comp #if={condition}></Comp>
             <Comp #else></Comp>
             <div @click={onClick}></div>
-        `)
+        `);
 
         const { code } = compile(input, {
             debug: false,
-            whitespace: WhitespaceMode.Collapse
-        })
+            whitespace: WhitespaceMode.Collapse,
+        });
 
-        expect(code).toContain("const _text4 = _.getSiblingAsText(_text3, 2)")
-        expect(code).toContain("const _div1 = _.getSibling(_text4, 2)")
-    })
+        expect(code).toContain("const _text3 = _.getSiblingAsText(_text1, 2)");
+        expect(code).toContain("const _div1 = _.getSibling(_text3, 2)");
+    });
 
     test("Directives on spread tag", () => {
         let nodeList = matchGeneratedFragment(
@@ -306,15 +313,15 @@ describe("debug mode", () => {
                 </qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div> </div>\`)
-            `
-        )
-        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div> </div>\`)
+            `,
+        );
+        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1], "_div1"],
-            [nodeList[1].children[1].children[0], "_text2"]
-        ])
+            [nodeList[1].children[1].children[0], "_text2"],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -325,14 +332,14 @@ describe("debug mode", () => {
                 </qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div>ok</div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div>ok</div>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[1].children[1], "_text2"]
-        ])
+            [nodeList[1].children[1], "_text2"],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -345,20 +352,20 @@ describe("debug mode", () => {
                 </qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div><p> </p></div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div><p> </p></div>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
             [nodeList[1].children[1], "_text2"],
-            [nodeList[1].children[1].children[1], "_text3"]
-        ])
+            [nodeList[1].children[1].children[1], "_text3"],
+        ]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1].children[1], "_div1"],
             [nodeList[1].children[1].children[1].children[1], "_p1"],
-            [nodeList[1].children[1].children[1].children[1].children[0], "_text4"]
-        ])
+            [nodeList[1].children[1].children[1].children[1].children[0], "_text4"],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -368,25 +375,25 @@ describe("debug mode", () => {
                 </qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div></div>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[1].children[1], "_text2"]
-        ])
-    })
+            [nodeList[1].children[1], "_text2"],
+        ]);
+    });
 
     test("Component tag", () => {
         for (let i = 0; i < 2; i++) {
-            const directive = i ? getRandomDirective() : ""
+            const directive = i ? getRandomDirective() : "";
 
             let nodeList = matchGeneratedFragment(
                 `<Comp ${directive} />`,
-                `const _getFragment1 = _.createFragmentGetter(\` \`)`
-            )
-            matchTemplateNodesAnchorId([[nodeList[0], "_text1"]])
+                `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+            );
+            matchTemplateNodesAnchorId([[nodeList[0], "_text1"]]);
 
             nodeList = matchGeneratedFragment(
                 formatSourceCode(`
@@ -396,15 +403,15 @@ describe("debug mode", () => {
                 </Comp>
             `),
                 `
-                    const _getFragment1 = _.createFragmentGetter(\` \`)
-                    const _getFragment2 = _.createFragmentGetter(\`\\n    static content\\n    \`)
-                    const _getFragment3 = _.createFragmentGetter(\`<p></p>\`)
+                    const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                    const _getFragment2 = _.createHtmlFragmentGetter(\`\\n    static content\\n    \`)
+                    const _getFragment3 = _.createInheritedFragmentGetter(\`<p></p>\`)
                 `,
                 {
-                    whitespace: WhitespaceMode.Preserve
-                }
-            )
-            matchTemplateNodesAnchorId([[nodeList[0], "_text1"]])
+                    whitespace: WhitespaceMode.Preserve,
+                },
+            );
+            matchTemplateNodesAnchorId([[nodeList[0], "_text1"]]);
 
             nodeList = matchGeneratedFragment(
                 `
@@ -414,21 +421,21 @@ describe("debug mode", () => {
                     </Comp>
                 `,
                 `
-                    const _getFragment1 = _.createFragmentGetter(\` \`)
-                    const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-                    const _getFragment3 = _.createFragmentGetter(\`<div> </div>\`)
-                `
-            )
+                    const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                    const _getFragment2 = _.createInheritedFragmentGetter(\`<div></div>\`)
+                    const _getFragment3 = _.createInheritedFragmentGetter(\`<div> </div>\`)
+                `,
+            );
             matchTemplateNodesAnchorId([
                 [nodeList[1], "_text1"],
                 [nodeList[1].children[1], ""],
-                [nodeList[1].children[3], ""]
-            ])
+                [nodeList[1].children[3], ""],
+            ]);
             matchTemplateNodesRuntimeId([
                 [nodeList[1].children[1], "_div1"],
                 [nodeList[1].children[3], "_div2"],
-                [nodeList[1].children[3].children[0], i ? "_text3" : "_text2"]
-            ])
+                [nodeList[1].children[3].children[0], i ? "_text3" : "_text2"],
+            ]);
 
             nodeList = matchGeneratedFragment(
                 `
@@ -442,24 +449,24 @@ describe("debug mode", () => {
                     </Comp>
                 `,
                 `
-                    const _getFragment1 = _.createFragmentGetter(\` \`)
-                    const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-                    const _getFragment3 = _.createFragmentGetter(\`<p> </p><button></button>\`)
-                `
-            )
+                    const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                    const _getFragment2 = _.createInheritedFragmentGetter(\`<div></div>\`)
+                    const _getFragment3 = _.createInheritedFragmentGetter(\`<p> </p><button></button>\`)
+                `,
+            );
             matchTemplateNodesAnchorId([
                 [nodeList[1], "_text1"],
                 [nodeList[1].children[1], ""],
                 [nodeList[1].children[3], ""],
-                [nodeList[1].children[5], ""]
-            ])
+                [nodeList[1].children[5], ""],
+            ]);
             matchTemplateNodesRuntimeId([
                 [nodeList[1].children[1], "_div1"],
                 [nodeList[1].children[5].children[1], "_p1"],
-                [nodeList[1].children[5].children[3], "_button1"]
-            ])
+                [nodeList[1].children[5].children[3], "_button1"],
+            ]);
         }
-    })
+    });
 
     test("Component tag with preceding directive", () => {
         const nodeList = matchGeneratedFragment(
@@ -470,16 +477,16 @@ describe("debug mode", () => {
                 <p #elif={b}></p>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-                const _getFragment3 = _.createFragmentGetter(\`<p></p>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div></div>\`)
+                const _getFragment3 = _.createInheritedFragmentGetter(\`<p></p>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[3], "_text1"]
-        ])
-    })
+            [nodeList[3], "_text1"],
+        ]);
+    });
 
     test("Nesting components", () => {
         let nodeList = matchGeneratedFragment(
@@ -488,12 +495,12 @@ describe("debug mode", () => {
                     <Test />
                 </Comp>
             `,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[1].children[1], ""]
-        ])
+            [nodeList[1].children[1], ""],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -502,21 +509,21 @@ describe("debug mode", () => {
                     <Test2 #slot={"2"} />
                 </Comp>
             `,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
             [nodeList[1].children[1], ""],
-            [nodeList[1].children[3], ""]
-        ])
-    })
+            [nodeList[1].children[3], ""],
+        ]);
+    });
 
     test("Slot tag", () => {
         let nodeList = matchGeneratedFragment(
             `<slot></slot>`,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
-        matchTemplateNodesAnchorId([[nodeList[0], "_text1"]])
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
+        matchTemplateNodesAnchorId([[nodeList[0], "_text1"]]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -525,13 +532,13 @@ describe("debug mode", () => {
                 </slot>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-            `
-        )
-        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
-        matchTemplateNodesRuntimeId([[nodeList[1].children[1], "_div1"]])
-    })
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div></div>\`)
+            `,
+        );
+        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
+        matchTemplateNodesRuntimeId([[nodeList[1].children[1], "_div1"]]);
+    });
 
     test("Slot tag in component", () => {
         let nodeList = matchGeneratedFragment(
@@ -543,15 +550,15 @@ describe("debug mode", () => {
                 </Comp>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div></div>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[1].children[1], ""]
-        ])
-        matchTemplateNodesRuntimeId([[nodeList[1].children[1].children[1], "_div1"]])
+            [nodeList[1].children[1], ""],
+        ]);
+        matchTemplateNodesRuntimeId([[nodeList[1].children[1].children[1], "_div1"]]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -565,22 +572,22 @@ describe("debug mode", () => {
                 </Comp>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-                const _getFragment3 = _.createFragmentGetter(\`<p> </p>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div></div>\`)
+                const _getFragment3 = _.createInheritedFragmentGetter(\`<p> </p>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
             [nodeList[1].children[1], ""],
-            [nodeList[1].children[3], ""]
-        ])
+            [nodeList[1].children[3], ""],
+        ]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1].children[1], "_div1"],
             [nodeList[1].children[3].children[1], "_p1"],
-            [nodeList[1].children[3].children[1].children[0], "_text3"]
-        ])
-    })
+            [nodeList[1].children[3].children[1].children[0], "_text3"],
+        ]);
+    });
 
     test("Directives on slot tag", () => {
         const nodeList = matchGeneratedFragment(
@@ -592,169 +599,169 @@ describe("debug mode", () => {
                 </slot>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<span> </span>:<span> </span>\`)
-            `
-        )
-        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<span> </span>:<span> </span>\`)
+            `,
+        );
+        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1], "_span1"],
             [nodeList[1].children[3], "_span2"],
             [nodeList[1].children[1].children[0], "_text2"],
-            [nodeList[1].children[3].children[0], "_text3"]
-        ])
-    })
+            [nodeList[1].children[3].children[0], "_text3"],
+        ]);
+    });
 
     test(`With "#html" directive`, () => {
         let nodeList = matchGeneratedFragment(
             `<div #html> static content </div>`,
-            `const _getFragment1 = _.createFragmentGetter(\`<div> </div>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<div> </div>\`)`,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[0], "_div1"],
-            [nodeList[0].children[0], "_text1"]
-        ])
-        matchTemplateNodesAnchorId([[nodeList[0], ""]])
+            [nodeList[0].children[0], "_text1"],
+        ]);
+        matchTemplateNodesAnchorId([[nodeList[0], ""]]);
 
         nodeList = matchGeneratedFragment(
             `<div #html> hellow {name}! </div>`,
-            `const _getFragment1 = _.createFragmentGetter(\`<div> </div>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<div> </div>\`)`,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[0], "_div1"],
-            [nodeList[0].children[0], "_text1"]
-        ])
-        matchTemplateNodesAnchorId([[nodeList[0], ""]])
+            [nodeList[0].children[0], "_text1"],
+        ]);
+        matchTemplateNodesAnchorId([[nodeList[0], ""]]);
 
         nodeList = matchGeneratedFragment(
             `<qk:spread #html> hello {name}! </qk:spread>`,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
-        matchTemplateNodesAnchorId([[nodeList[0], ""]])
-        matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]])
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
+        matchTemplateNodesAnchorId([[nodeList[0], ""]]);
+        matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]]);
 
         nodeList = matchGeneratedFragment(
             `<qk:spread #html> static content </qk:spread>`,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
-        matchTemplateNodesAnchorId([[nodeList[0], ""]])
-        matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]])
-    })
-})
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
+        matchTemplateNodesAnchorId([[nodeList[0], ""]]);
+        matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]]);
+    });
+});
 
 describe("non-debug mode", () => {
-    const matchGeneratedFragment = matchGeneratedFragmentNonDebug
+    const matchGeneratedFragment = matchGeneratedFragmentNonDebug;
 
     test("Empty content", () => {
-        matchGeneratedFragment("", "")
-    })
+        matchGeneratedFragment("", "");
+    });
 
     describe("Whitespace rule", () => {
         test("trim", () => {
             const data: Pair<string>[] = [
                 [" ... ", "..."],
                 ["  1 2  3   0  ", "1 2  3   0"],
-                ["\n<div>\n\t...\n</div>", "<div>...</div>"],
-                ["\n<div>\n\t1 2  3   0\n</div>", "<div>1 2  3   0</div>"],
-                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div><p>1 2  3   0</p></div>"]
-            ]
+                ["\n<div>\n\t...\n</div>", "<div>..."],
+                ["\n<div>\n\t1 2  3   0\n</div>", "<div>1 2  3   0"],
+                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div><p>1 2  3   0"],
+            ];
             for (const [from, to] of data) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`,
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
                     {
-                        whitespace: WhitespaceMode.Trim
-                    }
-                )
+                        whitespace: WhitespaceMode.Trim,
+                    },
+                );
             }
             matchGeneratedFragment("    ", "", {
-                whitespace: WhitespaceMode.Trim
-            })
-        })
+                whitespace: WhitespaceMode.Trim,
+            });
+        });
 
         test("preserve", () => {
             const noNewlineData: Pair<string>[] = [
                 ["    ", "    "],
                 [" ... ", " ... "],
-                ["  1 2  3   0  ", "  1 2  3   0  "]
-            ]
+                ["  1 2  3   0  ", "  1 2  3   0  "],
+            ];
             for (const [from, to] of noNewlineData) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`,
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
                     {
-                        whitespace: WhitespaceMode.Preserve
-                    }
-                )
+                        whitespace: WhitespaceMode.Preserve,
+                    },
+                );
             }
 
             const newlineData: Pair<string>[] = [
-                ["\n<div>\n\t...\n</div>", "\n<div>\n\t...\n</div>"],
-                ["\n<div>\n\t1 2  3   0\n</div>", "\n<div>\n\t1 2  3   0\n</div>"],
+                ["\n<div>\n\t...\n</div>", "\n<div>\n\t...\n"],
+                ["\n<div>\n\t1 2  3   0\n</div>", "\n<div>\n\t1 2  3   0\n"],
                 [
                     "<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>",
-                    "<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>"
-                ]
-            ]
+                    "<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n",
+                ],
+            ];
             for (const [from, to] of newlineData) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`,
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
                     {
-                        whitespace: WhitespaceMode.Preserve
-                    }
-                )
+                        whitespace: WhitespaceMode.Preserve,
+                    },
+                );
             }
-        })
+        });
 
         test("collapse", () => {
             const data: Pair<string>[] = [
                 ["    ", " "],
                 [" ... ", " ... "],
                 ["  1 2  3   0  ", " 1 2 3 0 "],
-                ["\n<div>\n\t...\n</div>", " <div> ... </div>"],
-                ["\n<div>\n\t1 2  3   0\n</div>", " <div> 1 2 3 0 </div>"],
-                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div> <p> 1 2 3 0 </p> </div>"]
-            ]
+                ["\n<div>\n\t...\n</div>", " <div> ... "],
+                ["\n<div>\n\t1 2  3   0\n</div>", " <div> 1 2 3 0 "],
+                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div> <p> 1 2 3 0 </p> "],
+            ];
             for (const [from, to] of data) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`,
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
                     {
-                        whitespace: WhitespaceMode.Collapse
-                    }
-                )
+                        whitespace: WhitespaceMode.Collapse,
+                    },
+                );
             }
-        })
+        });
 
         test("trim-collapse", () => {
             const data: Pair<string>[] = [
                 [" ... ", "..."],
                 ["  1 2  3   0  ", "1 2 3 0"],
-                ["\n<div>\n\t...\n</div>", "<div>...</div>"],
-                ["\n<div>\n\t1 2  3   0\n</div>", "<div>1 2 3 0</div>"],
-                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div><p>1 2 3 0</p></div>"]
-            ]
+                ["\n<div>\n\t...\n</div>", "<div>..."],
+                ["\n<div>\n\t1 2  3   0\n</div>", "<div>1 2 3 0"],
+                ["<div>\n\t<p>\n\t\t1 2  3   0\n\t</p>\n</div>", "<div><p>1 2 3 0"],
+            ];
             for (const [from, to] of data) {
                 matchGeneratedFragment(
                     from,
-                    `const _getFragment1 = _.createFragmentGetter(\`${to}\`)`,
+                    `const _getFragment1 = _.${expectedFragmentGetter(to)}(\`${to}\`)`,
                     {
-                        whitespace: WhitespaceMode.TrimCollapse
-                    }
-                )
+                        whitespace: WhitespaceMode.TrimCollapse,
+                    },
+                );
             }
             matchGeneratedFragment("    ", "", {
-                whitespace: WhitespaceMode.TrimCollapse
-            })
-        })
-    })
+                whitespace: WhitespaceMode.TrimCollapse,
+            });
+        });
+    });
 
     test("Single tag", () => {
         matchGeneratedFragment(
             " <div> </div> ",
-            `const _getFragment1 = _.createFragmentGetter(\`<div></div>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<div>\`)`,
+        );
 
         matchGeneratedFragment(
             `
@@ -763,42 +770,42 @@ describe("non-debug mode", () => {
                 </lang-js>
                 <span> 1 2  3   0</span>
             `,
-            `const _getFragment2 = _.createFragmentGetter(\`<span>1 2 3 0</span>\`)`
-        )
+            `const _getFragment2 = _.createInheritedFragmentGetter(\`<span>1 2 3 0\`)`,
+        );
 
         const nodeList = matchGeneratedFragment(
             "<div>{a}</div>",
-            `const _getFragment1 = _.createFragmentGetter(\`<div> </div>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<div> \`)`,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[0], "_div1"],
-            [nodeList[0].children[0], "_text1"]
-        ])
-    })
+            [nodeList[0].children[0], "_text1"],
+        ]);
+    });
 
     test("Comment tag", () => {
-        matchGeneratedFragment("<!-- xxx -->", "")
+        matchGeneratedFragment("<!-- xxx -->", "");
         matchGeneratedFragment(
             `
                 <!-- a -->
                 <!-- b -->
             `,
-            ""
-        )
-    })
+            "",
+        );
+    });
 
     test("Self-closing tag", () => {
         matchGeneratedFragment(
             "<input class='container' />",
-            `const _getFragment1 = _.createFragmentGetter(\`<input class=container>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<input class=container>\`)`,
+        );
 
         const nodeList = matchGeneratedFragment(
             "<input !id />",
-            `const _getFragment1 = _.createFragmentGetter(\`<input>\`)`
-        )
-        matchTemplateNodesRuntimeId([[nodeList[0], "_input1"]])
-    })
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<input>\`)`,
+        );
+        matchTemplateNodesRuntimeId([[nodeList[0], "_input1"]]);
+    });
 
     test("Spread tag", () => {
         let nodeList = matchGeneratedFragment(
@@ -807,9 +814,9 @@ describe("non-debug mode", () => {
                     <button @click={() => {}}></button>
                 </qk:spread>
             `,
-            `const _getFragment1 = _.createFragmentGetter(\`<button></button>\`)`
-        )
-        matchTemplateNodesRuntimeId([[nodeList[1].children[1], "_button1"]])
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<button>\`)`,
+        );
+        matchTemplateNodesRuntimeId([[nodeList[1].children[1], "_button1"]]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -819,13 +826,13 @@ describe("non-debug mode", () => {
                     </qk:spread>
                 </qk:spread>
             `,
-            `const _getFragment1 = _.createFragmentGetter(\`name:<span> </span>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`name:<span> \`)`,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1].children[1], "_span1"],
-            [nodeList[1].children[1].children[1].children[0], "_text1"]
-        ])
-    })
+            [nodeList[1].children[1].children[1].children[0], "_text1"],
+        ]);
+    });
 
     describe("String compression", () => {
         test("No compression when repeated content only appears in getWith fragments", () => {
@@ -835,12 +842,12 @@ describe("non-debug mode", () => {
                     <div #else></div>
                 `,
                 `
-                    const _getFragment1 = _.createFragmentGetter(\` \`)
-                    const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-                `
-            )
-            matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
-        })
+                    const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                    const _getFragment2 = _.createInheritedFragmentGetter(\`<div>\`)
+                `,
+            );
+            matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
+        });
 
         test("Repeated tag names across multiple distinct fragments", () => {
             const nodeList = matchGeneratedFragment(
@@ -856,26 +863,24 @@ describe("non-debug mode", () => {
                 `,
                 `
                     const _s1 = "<div"
-                    const _s2 = "</div>"
-                    const _s3 = "</p>"
-                    const _compressStrings = [_s1, _s2, _s3]
+                    const _compressStrings = [_s1]
 
-                    const _getFragment1 = _.createFragmentGetter(\` \`)
-                    const _getFragment2 = _.createFragmentGetter(\`|0> |1\`, _compressStrings)
-                    const _getFragment3 = _.createFragmentGetter(\`<p> |2\`, _compressStrings)
-                    const _getFragment4 = _.createFragmentGetter(\`|0><p>no content|2|1\`, _compressStrings)
-                `
-            )
+                    const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                    const _getFragment2 = _.createInheritedFragmentGetter(\`|0> \`, _compressStrings)
+                    const _getFragment3 = _.createInheritedFragmentGetter(\`<p> \`)
+                    const _getFragment4 = _.createInheritedFragmentGetter(\`|0><p>no content\`, _compressStrings)
+                `,
+            );
             matchTemplateNodesAnchorId([
                 [nodeList[1], "_text1"],
-                [nodeList[3], "_text1"]
-            ])
+                [nodeList[3], "_text1"],
+            ]);
             matchTemplateNodesRuntimeId([
                 [nodeList[1], "_div1"],
                 [nodeList[1].children[1], "_p1"],
-                [nodeList[1].children[1].children[0], "_text3"]
-            ])
-        })
+                [nodeList[1].children[1].children[0], "_text3"],
+            ]);
+        });
 
         test("Repeated tag within one fragment compresses intra-fragment duplicates", () => {
             // <span> appears twice in the same fragment, triggering compression
@@ -889,21 +894,20 @@ describe("non-debug mode", () => {
                 `,
                 `
                     const _s1 = "<span"
-                    const _s2 = "</span>"
-                    const _compressStrings = [_s1, _s2]
+                    const _compressStrings = [_s1]
 
-                    const _getFragment1 = _.createFragmentGetter(\` \`)
-                    const _getFragment2 = _.createFragmentGetter(\`|0> |1:|0> |1\`, _compressStrings)
-                `
-            )
-            matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
+                    const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                    const _getFragment2 = _.createInheritedFragmentGetter(\`|0> </span>:|0> \`, _compressStrings)
+                `,
+            );
+            matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
             matchTemplateNodesRuntimeId([
                 [nodeList[1].children[1], "_span1"],
                 [nodeList[1].children[3], "_span2"],
                 [nodeList[1].children[1].children[0], "_text2"],
-                [nodeList[1].children[3].children[0], "_text3"]
-            ])
-        })
+                [nodeList[1].children[3].children[0], "_text3"],
+            ]);
+        });
 
         test("No compression when repeated branch fragments are deduped by getWith", () => {
             const nodeList = matchGeneratedFragment(
@@ -914,17 +918,17 @@ describe("non-debug mode", () => {
                     </div>
                 `,
                 `
-                    const _getFragment1 = _.createFragmentGetter(\` \`)
-                    const _getFragment2 = _.createFragmentGetter(\`<div> </div>\`)
-                    const _getFragment3 = _.createFragmentGetter(\`<p> </p>\`)
-                `
-            )
-            matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
+                    const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                    const _getFragment2 = _.createInheritedFragmentGetter(\`<div> \`)
+                    const _getFragment3 = _.createInheritedFragmentGetter(\`<p> \`)
+                `,
+            );
+            matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
             matchTemplateNodesRuntimeId([
                 [nodeList[1], "_div1"],
-                [nodeList[1].children[1], "_p1"]
-            ])
-        })
+                [nodeList[1].children[1], "_p1"],
+            ]);
+        });
 
         test("Threshold behavior: compress '</a>' but keep '<a' uncompressed", () => {
             matchGeneratedFragment(
@@ -933,10 +937,10 @@ describe("non-debug mode", () => {
                     const _s1 = "</a>"
                     const _compressStrings = [_s1]
 
-                    const _getFragment1 = _.createFragmentGetter(\`<a>|0<a>|0\`, _compressStrings)
-                `
-            )
-        })
+                    const _getFragment1 = _.createInheritedFragmentGetter(\`<a>|0<a>|0\`, _compressStrings)
+                `,
+            );
+        });
 
         test("Pipe characters in non-compressed parts are escaped to ||", () => {
             // </div> and </p> each appear only once so are not compressed,
@@ -952,15 +956,14 @@ describe("non-debug mode", () => {
                 `,
                 `
                     const _s1 = "<span"
-                    const _s2 = "</span>"
-                    const _compressStrings = [_s1, _s2]
+                    const _compressStrings = [_s1]
 
-                    const _getFragment1 = _.createFragmentGetter(\` <!>\`)
-                    const _getFragment2 = _.createFragmentGetter(\`<div>|0> |1</div>\`, _compressStrings)
-                    const _getFragment3 = _.createFragmentGetter(\`<p>|0> |1</p>\`, _compressStrings)
-                `
-            )
-        })
+                    const _getFragment1 = _.createInheritedFragmentGetter(\` <!>\`)
+                    const _getFragment2 = _.createInheritedFragmentGetter(\`<div>|0> \`, _compressStrings)
+                    const _getFragment3 = _.createInheritedFragmentGetter(\`<p>|0> \`, _compressStrings)
+                `,
+            );
+        });
 
         test("Literal pipe characters are escaped when compression is enabled", () => {
             matchGeneratedFragment(
@@ -974,16 +977,15 @@ describe("non-debug mode", () => {
                 `,
                 `
                     const _s1 = "<span"
-                    const _s2 = "</span>"
-                    const _compressStrings = [_s1, _s2]
+                    const _compressStrings = [_s1]
 
-                    const _getFragment1 = _.createFragmentGetter(\` <!>\`)
-                    const _getFragment2 = _.createFragmentGetter(\`<div>a||b|0> |1c||d</div>\`, _compressStrings)
-                    const _getFragment3 = _.createFragmentGetter(\`<p>|0> |1</p>\`, _compressStrings)
-                `
-            )
-        })
-    })
+                    const _getFragment1 = _.createInheritedFragmentGetter(\` <!>\`)
+                    const _getFragment2 = _.createInheritedFragmentGetter(\`<div>a||b|0> </span>c||d\`, _compressStrings)
+                    const _getFragment3 = _.createInheritedFragmentGetter(\`<p>|0> \`, _compressStrings)
+                `,
+            );
+        });
+    });
 
     test("Directives on spread tag", () => {
         let nodeList = matchGeneratedFragment(
@@ -995,15 +997,15 @@ describe("non-debug mode", () => {
                 </qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div> </div>\`)
-            `
-        )
-        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div> \`)
+            `,
+        );
+        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1], "_div1"],
-            [nodeList[1].children[1].children[0], "_text2"]
-        ])
+            [nodeList[1].children[1].children[0], "_text2"],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -1014,14 +1016,14 @@ describe("non-debug mode", () => {
                 </qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div>ok</div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div>ok\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[1].children[1], "_text2"]
-        ])
+            [nodeList[1].children[1], "_text2"],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -1034,20 +1036,20 @@ describe("non-debug mode", () => {
                 </qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div><p> </p></div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div><p> \`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
             [nodeList[1].children[1], "_text2"],
-            [nodeList[1].children[1].children[1], "_text3"]
-        ])
+            [nodeList[1].children[1].children[1], "_text3"],
+        ]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1].children[1], "_div1"],
             [nodeList[1].children[1].children[1].children[1], "_p1"],
-            [nodeList[1].children[1].children[1].children[1].children[0], "_text4"]
-        ])
+            [nodeList[1].children[1].children[1].children[1].children[0], "_text4"],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -1057,22 +1059,22 @@ describe("non-debug mode", () => {
                 </qk:spread>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[1].children[1], "_text2"]
-        ])
-    })
+            [nodeList[1].children[1], "_text2"],
+        ]);
+    });
 
     test("Component tag", () => {
         let nodeList = matchGeneratedFragment(
             "<Comp />",
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
-        matchTemplateNodesAnchorId([[nodeList[0], "_text1"]])
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
+        matchTemplateNodesAnchorId([[nodeList[0], "_text1"]]);
 
         nodeList = matchGeneratedFragment(
             formatSourceCode(`
@@ -1082,15 +1084,15 @@ describe("non-debug mode", () => {
                     </Comp>
                 `),
             `
-                    const _getFragment1 = _.createFragmentGetter(\` \`)
-                    const _getFragment2 = _.createFragmentGetter(\`\n    static content\n    \`)
-                    const _getFragment3 = _.createFragmentGetter(\`<p></p>\`)
+                    const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                    const _getFragment2 = _.createHtmlFragmentGetter(\`\n    static content\n    \`)
+                    const _getFragment3 = _.createInheritedFragmentGetter(\`<p>\`)
             `,
             {
-                whitespace: WhitespaceMode.Preserve
-            }
-        )
-        matchTemplateNodesAnchorId([[nodeList[0], "_text1"]])
+                whitespace: WhitespaceMode.Preserve,
+            },
+        );
+        matchTemplateNodesAnchorId([[nodeList[0], "_text1"]]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -1101,24 +1103,23 @@ describe("non-debug mode", () => {
             `,
             `
                 const _s1 = "<div"
-                const _s2 = "</div>"
-                const _compressStrings = [_s1, _s2]
+                const _compressStrings = [_s1]
 
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`|0>|1\`, _compressStrings)
-                const _getFragment3 = _.createFragmentGetter(\`|0> |1\`, _compressStrings)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`|0>\`, _compressStrings)
+                const _getFragment3 = _.createInheritedFragmentGetter(\`|0> \`, _compressStrings)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
             [nodeList[1].children[1], ""],
-            [nodeList[1].children[3], ""]
-        ])
+            [nodeList[1].children[3], ""],
+        ]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1], "_div1"],
             [nodeList[1].children[3], "_div2"],
-            [nodeList[1].children[3].children[0], "_text2"]
-        ])
+            [nodeList[1].children[3].children[0], "_text2"],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -1132,23 +1133,23 @@ describe("non-debug mode", () => {
                 </Comp>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-                const _getFragment3 = _.createFragmentGetter(\`<p> </p><button></button>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div>\`)
+                const _getFragment3 = _.createInheritedFragmentGetter(\`<p> </p><button>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
             [nodeList[1].children[1], ""],
             [nodeList[1].children[3], ""],
-            [nodeList[1].children[5], ""]
-        ])
+            [nodeList[1].children[5], ""],
+        ]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1], "_div1"],
             [nodeList[1].children[5].children[1], "_p1"],
-            [nodeList[1].children[5].children[3], "_button1"]
-        ])
-    })
+            [nodeList[1].children[5].children[3], "_button1"],
+        ]);
+    });
 
     test("Component tag with preceding directive", () => {
         const nodeList = matchGeneratedFragment(
@@ -1159,16 +1160,16 @@ describe("non-debug mode", () => {
                 <p #elif={b}></p>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-                const _getFragment3 = _.createFragmentGetter(\`<p></p>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div>\`)
+                const _getFragment3 = _.createInheritedFragmentGetter(\`<p>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[3], "_text1"]
-        ])
-    })
+            [nodeList[3], "_text1"],
+        ]);
+    });
 
     test("Nesting components", () => {
         let nodeList = matchGeneratedFragment(
@@ -1177,12 +1178,12 @@ describe("non-debug mode", () => {
                     <Test />
                 </Comp>
             `,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[1].children[1], ""]
-        ])
+            [nodeList[1].children[1], ""],
+        ]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -1191,21 +1192,21 @@ describe("non-debug mode", () => {
                     <Test2 #slot={"2"} />
                 </Comp>
             `,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
             [nodeList[1].children[1], ""],
-            [nodeList[1].children[3], ""]
-        ])
-    })
+            [nodeList[1].children[3], ""],
+        ]);
+    });
 
     test("Slot tag", () => {
         let nodeList = matchGeneratedFragment(
             `<slot></slot>`,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
-        matchTemplateNodesAnchorId([[nodeList[0], "_text1"]])
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
+        matchTemplateNodesAnchorId([[nodeList[0], "_text1"]]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -1214,13 +1215,13 @@ describe("non-debug mode", () => {
                 </slot>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-            `
-        )
-        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
-        matchTemplateNodesRuntimeId([[nodeList[1].children[1], "_div1"]])
-    })
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div>\`)
+            `,
+        );
+        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
+        matchTemplateNodesRuntimeId([[nodeList[1].children[1], "_div1"]]);
+    });
 
     test("Slot tag in component", () => {
         let nodeList = matchGeneratedFragment(
@@ -1232,15 +1233,15 @@ describe("non-debug mode", () => {
                 </Comp>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div>\`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
-            [nodeList[1].children[1], ""]
-        ])
-        matchTemplateNodesRuntimeId([[nodeList[1].children[1].children[1], "_div1"]])
+            [nodeList[1].children[1], ""],
+        ]);
+        matchTemplateNodesRuntimeId([[nodeList[1].children[1].children[1], "_div1"]]);
 
         nodeList = matchGeneratedFragment(
             `
@@ -1254,22 +1255,22 @@ describe("non-debug mode", () => {
                 </Comp>
             `,
             `
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`<div></div>\`)
-                const _getFragment3 = _.createFragmentGetter(\`<p> </p>\`)
-            `
-        )
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`<div>\`)
+                const _getFragment3 = _.createInheritedFragmentGetter(\`<p> \`)
+            `,
+        );
         matchTemplateNodesAnchorId([
             [nodeList[1], "_text1"],
             [nodeList[1].children[1], ""],
-            [nodeList[1].children[3], ""]
-        ])
+            [nodeList[1].children[3], ""],
+        ]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1].children[1], "_div1"],
             [nodeList[1].children[3].children[1], "_p1"],
-            [nodeList[1].children[3].children[1].children[0], "_text3"]
-        ])
-    })
+            [nodeList[1].children[3].children[1].children[0], "_text3"],
+        ]);
+    });
 
     test("Directives on slot tag", () => {
         const nodeList = matchGeneratedFragment(
@@ -1282,55 +1283,65 @@ describe("non-debug mode", () => {
             `,
             `
                 const _s1 = "<span"
-                const _s2 = "</span>"
-                const _compressStrings = [_s1, _s2]
+                const _compressStrings = [_s1]
 
-                const _getFragment1 = _.createFragmentGetter(\` \`)
-                const _getFragment2 = _.createFragmentGetter(\`|0> |1:|0> |1\`, _compressStrings)
-            `
-        )
-        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]])
+                const _getFragment1 = _.createHtmlFragmentGetter(\` \`)
+                const _getFragment2 = _.createInheritedFragmentGetter(\`|0> </span>:|0> \`, _compressStrings)
+            `,
+        );
+        matchTemplateNodesAnchorId([[nodeList[1], "_text1"]]);
         matchTemplateNodesRuntimeId([
             [nodeList[1].children[1], "_span1"],
             [nodeList[1].children[3], "_span2"],
             [nodeList[1].children[1].children[0], "_text2"],
-            [nodeList[1].children[3].children[0], "_text3"]
-        ])
-    })
+            [nodeList[1].children[3].children[0], "_text3"],
+        ]);
+    });
 
     test(`With "#html" directive`, () => {
         let nodeList = matchGeneratedFragment(
             `<div #html> static content </div>`,
-            `const _getFragment1 = _.createFragmentGetter(\`<div> </div>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<div> \`)`,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[0], "_div1"],
-            [nodeList[0].children[0], "_text1"]
-        ])
-        matchTemplateNodesAnchorId([[nodeList[0], ""]])
+            [nodeList[0].children[0], "_text1"],
+        ]);
+        matchTemplateNodesAnchorId([[nodeList[0], ""]]);
 
         nodeList = matchGeneratedFragment(
             `<div #html> hellow {name}! </div>`,
-            `const _getFragment1 = _.createFragmentGetter(\`<div> </div>\`)`
-        )
+            `const _getFragment1 = _.createInheritedFragmentGetter(\`<div> \`)`,
+        );
         matchTemplateNodesRuntimeId([
             [nodeList[0], "_div1"],
-            [nodeList[0].children[0], "_text1"]
-        ])
-        matchTemplateNodesAnchorId([[nodeList[0], ""]])
+            [nodeList[0].children[0], "_text1"],
+        ]);
+        matchTemplateNodesAnchorId([[nodeList[0], ""]]);
 
         nodeList = matchGeneratedFragment(
             `<qk:spread #html> hello {name}! </qk:spread>`,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
-        matchTemplateNodesAnchorId([[nodeList[0], ""]])
-        matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]])
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
+        matchTemplateNodesAnchorId([[nodeList[0], ""]]);
+        matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]]);
 
         nodeList = matchGeneratedFragment(
             `<qk:spread #html> static content </qk:spread>`,
-            `const _getFragment1 = _.createFragmentGetter(\` \`)`
-        )
-        matchTemplateNodesAnchorId([[nodeList[0], ""]])
-        matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]])
-    })
-})
+            `const _getFragment1 = _.createHtmlFragmentGetter(\` \`)`,
+        );
+        matchTemplateNodesAnchorId([[nodeList[0], ""]]);
+        matchTemplateNodesRuntimeId([[nodeList[0].children[0], "_text1"]]);
+    });
+});
+
+test("Consecutive static text around a transparent spread is preserved", () => {
+    const { code } = compile(
+        formatSourceCode(`
+            <qk:spread>a</qk:spread>b
+        `),
+        { debug: false },
+    );
+    expect(code).toContain("const _getFragment1 = _.createInheritedFragmentGetter(`a<!>b`)");
+    expect(code).toContain("const _text1 = _.getChildAsText(_fragment1, 1)");
+});

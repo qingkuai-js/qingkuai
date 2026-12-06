@@ -1,6 +1,4 @@
-import type { StandaloneParseTemplateOptions } from "#type-declarations/compiler"
-
-import { AttributeValueEnclosure } from "./enums"
+import type { StandaloneParseTemplateOptions } from "#type-declarations/compiler";
 
 import {
     KEY_UP,
@@ -23,29 +21,38 @@ import {
     EVENT_PREVENT,
     EVENT_CAPTURE,
     EVENT_PASSIVE,
-    FRAGMENT_ROOT,
-    FRAG_WITH_TARGET,
-    FRAG_WHOLE_CONTENT,
-    FRAG_ORPHAN_CONTENT,
-    FRAG_LEADING_ANCHOR
-} from "../util/shared/flags"
-import { objectAssign } from "../util/shared/aliases"
+    EVENT_NATIVE,
+    ROW_PLAIN,
+    ROW_USES_ITEM,
+    ROW_USES_INDEX,
+    DST_ROOT,
+    DST_WITH_TARGET,
+    DST_WHOLE_CONTENT,
+    DST_ORPHAN_CONTENT,
+    DST_LEADING_ANCHOR,
+    DERIVED_NO_CHECK,
+    DERIVED_EAGER_DEBUG,
+} from "../util/shared/flags";
+import { AttributeValueEnclosure } from "./enums";
+import { objectAssign } from "../util/shared/aliases";
 
-export const SPREAD_TAG = "qk:spread"
-export const PRESERVED_IDPREFIX = "__qk__"
+export const SPREAD_TAG = "qk:spread";
+export const PRESERVED_IDPREFIX = "__qk__";
 
 // Language Service Constants
 export const LSC = {
     UTIL: PRESERVED_IDPREFIX + "lsu",
     COMPONENT: PRESERVED_IDPREFIX + "component",
+    COMPONENT_DEFAULT: PRESERVED_IDPREFIX + "default",
     DEFAULT_VALUES: PRESERVED_IDPREFIX + "defaultValues",
-    GET_TYPE_DELAY_MARKING: PRESERVED_IDPREFIX + "lsu.getTypeDelayMarking"
-}
+    GET_TYPE_DELAY_MARKING: PRESERVED_IDPREFIX + "lsu.getTypeDelayMarking",
+};
 
 export const EVENT_FLAGS_MAP: Readonly<Record<string, number>> = {
     once: EVENT_ONCE,
     stop: EVENT_STOP,
     self: EVENT_SELF,
+    native: EVENT_NATIVE,
     prevent: EVENT_PREVENT,
     capture: EVENT_CAPTURE,
     passive: EVENT_PASSIVE,
@@ -64,8 +71,8 @@ export const EVENT_FLAGS_MAP: Readonly<Record<string, number>> = {
     alt: KEY_ALT,
     ctrl: KEY_CTRL,
     shift: KEY_SHIFT,
-    exact: KEY_EXACT
-}
+    exact: KEY_EXACT,
+};
 
 export const ATTRIBUTE_PRIORITY_MAP: Readonly<Record<string, number>> = [
     "#html",
@@ -79,12 +86,12 @@ export const ATTRIBUTE_PRIORITY_MAP: Readonly<Record<string, number>> = [
     "#then",
     "#await",
     "#slot",
-    "name"
+    "name",
 ].reduce((ret, name, index) => {
     return objectAssign(ret, {
-        [name]: index + 1
-    })
-}, {})
+        [name]: index + 1,
+    });
+}, {});
 
 export const BOUND_INSTANCE_INTRINSIC_MAP: Record<string, string> = {
     effect: "effect",
@@ -106,28 +113,50 @@ export const BOUND_INSTANCE_INTRINSIC_MAP: Record<string, string> = {
     onBeforeUpdate: "onBeforeUpdate",
     onAfterUpdate: "onAfterUpdate",
     onBeforeDestroy: "onBeforeDestroy",
-    onAfterDestroy: "onAfterDestroy"
-}
+    onAfterDestroy: "onAfterDestroy",
+};
 
 export const PARSER_TEMPLATE_OPTIONS: StandaloneParseTemplateOptions = {
     checkTemplateStructure: true,
     preserveBlankTextNodes: true,
     checkEmptyInterpolation: true,
-    checkAttributeValueEnclosure: true
-}
+    checkAttributeValueEnclosure: true,
+};
 
-export const FRAG_FLAG_INTERPRETIVE_MAP: Readonly<Record<number, string>> = {
-    [FRAGMENT_ROOT]: "ROOT",
-    [FRAG_WHOLE_CONTENT]: "WHOLE_CONTENT",
-    [FRAG_LEADING_ANCHOR]: "LEADING_ANCHOR",
-    [FRAG_ORPHAN_CONTENT]: "ORPHAN_CONTENT",
-    [FRAG_WITH_TARGET]: "WITH_TARGET_DIRECTIVE"
-}
+export const DST_FLAG_INTERPRETIVE_MAP: Readonly<Record<number, string>> = {
+    [DST_ROOT]: "ROOT",
+    [DST_WHOLE_CONTENT]: "WHOLE_CONTENT",
+    [DST_LEADING_ANCHOR]: "LEADING_ANCHOR",
+    [DST_ORPHAN_CONTENT]: "ORPHAN_CONTENT",
+    [DST_WITH_TARGET]: "WITH_TARGET_DIRECTIVE",
+};
+
+export const DERIVED_FLAG_INTERPRETIVE_MAP: Readonly<Record<number, string>> = {
+    [DERIVED_NO_CHECK]: "NO_CHECK",
+    [DERIVED_EAGER_DEBUG]: "EAGER_DEBUG",
+};
+
+export const ROW_FLAG_INTERPRETIVE_MAP: Readonly<Record<number, string>> = {
+    [ROW_PLAIN]: "PLAIN",
+    [ROW_USES_ITEM]: "USES_ITEM",
+    [ROW_USES_INDEX]: "USES_INDEX",
+};
 
 export const CONFLICTING_EVENT_FLAG_MAP: Readonly<Record<string, string[]>> = {
     passive: ["prevent"],
-    prevent: ["passive"]
-}
+    prevent: ["passive"],
+};
+
+export const CHAIN_CONTINUATIONS: Readonly<Record<string, readonly string[]>> = {
+    "#if": ["#elif", "#else"],
+    "#elif": ["#elif", "#else"],
+    "#await": ["#then", "#catch"],
+    "#then": ["#catch"],
+};
+
+export const CHAIN_CONTINUATION_DIRECTIVES: ReadonlySet<string> = new Set(
+    Object.values(CHAIN_CONTINUATIONS).flat(),
+);
 
 export const CONFLICTING_DIRECTIVES_MAP: Readonly<Record<string, string[]>> = {
     "#then": ["#catch"],
@@ -135,14 +164,14 @@ export const CONFLICTING_DIRECTIVES_MAP: Readonly<Record<string, string[]>> = {
     "#slot": ["#target"],
     "#if": ["#elif", "#else"],
     "#elif": ["#if", "#else"],
-    "#else": ["#if", "#elif"]
-}
+    "#else": ["#if", "#elif"],
+};
 
 export const ATTRIBUTE_VALUE_ENCLOSURE_MAP: Record<string, AttributeValueEnclosure> = {
     "{": AttributeValueEnclosure.Curly,
     "'": AttributeValueEnclosure.Single,
-    '"': AttributeValueEnclosure.Double
-}
+    '"': AttributeValueEnclosure.Double,
+};
 
 export const BLOCK_TAGS: ReadonlySet<string> = new Set([
     "address",
@@ -189,8 +218,8 @@ export const BLOCK_TAGS: ReadonlySet<string> = new Set([
     "summary",
     "center",
     "frameset",
-    "noframes"
-])
+    "noframes",
+]);
 
 export const VOID_TAGS: ReadonlySet<string> = new Set([
     "br",
@@ -209,17 +238,17 @@ export const VOID_TAGS: ReadonlySet<string> = new Set([
     "wbr",
     "frame",
     "isindex",
-    "basefont"
-])
+    "basefont",
+]);
 
 export const DELEGATABLE_EVENTS: ReadonlySet<string> = new Set([
+    "auxclick",
     "beforeinput",
     "change",
     "click",
     "copy",
     "cut",
-    "contextmenu",
-    "dbclick",
+    "dblclick",
     "drag",
     "dragend",
     "dragenter",
@@ -227,6 +256,8 @@ export const DELEGATABLE_EVENTS: ReadonlySet<string> = new Set([
     "dragover",
     "dragstart",
     "drop",
+    "focusin",
+    "focusout",
     "input",
     "keydown",
     "keypress",
@@ -237,28 +268,34 @@ export const DELEGATABLE_EVENTS: ReadonlySet<string> = new Set([
     "mouseover",
     "mouseup",
     "paste",
+    "wheel",
+    "contextmenu",
     "pointercancel",
     "pointerdown",
     "pointermove",
     "pointerout",
     "pointerover",
     "pointerup",
+    "reset",
     "select",
-    "selectionchange",
     "selectstart",
+    "submit",
     "touchcancel",
     "touchend",
     "touchmove",
-    "touchstart"
-])
+    "touchstart",
+    "compositionend",
+    "compositionstart",
+    "compositionupdate",
+]);
 
 export const DISALLOWED_TAGS: ReadonlySet<string> = new Set([
     "html",
     "head",
     "body",
     "frame",
-    "frameset"
-])
+    "frameset",
+]);
 export const DIRECTIVE_LIST: ReadonlySet<string> = new Set([
     "#if",
     "#elif",
@@ -271,15 +308,15 @@ export const DIRECTIVE_LIST: ReadonlySet<string> = new Set([
     "#catch",
     "#slot",
     "#html",
-    "#target"
-])
+    "#target",
+]);
 export const CREATE_ANCHOR_DIRECTIVES: ReadonlySet<string> = new Set([
     "#if",
     "#for",
     "#key",
     "#await",
-    "#target"
-])
+    "#target",
+]);
 
 export const REQUIRED_VALUE_DIRECTIVES: ReadonlySet<string> = new Set([
     "#if",
@@ -289,8 +326,8 @@ export const REQUIRED_VALUE_DIRECTIVES: ReadonlySet<string> = new Set([
     "#for",
     "#key",
     "#slot",
-    "#target"
-])
+    "#target",
+]);
 
 export const JS_RESERVED_KEYWORDS: ReadonlySet<string> = new Set([
     "break",
@@ -336,5 +373,98 @@ export const JS_RESERVED_KEYWORDS: ReadonlySet<string> = new Set([
     "protected",
     "public",
     "static",
-    "yield"
-])
+    "yield",
+]);
+
+export const ALWAYS_CLOSE_TAGS: ReadonlySet<string> = new Set([
+    "title",
+    "style",
+    "a",
+    "strong",
+    "small",
+    "b",
+    "u",
+    "i",
+    "em",
+    "s",
+    "code",
+    "object",
+    "table",
+    "button",
+    "textarea",
+    "select",
+    "iframe",
+    "script",
+    "noscript",
+    "template",
+    "fieldset",
+]);
+
+export const HTML_ONLY_TAGS: ReadonlySet<string> = new Set([
+    "div",
+    "span",
+    "table",
+    "tbody",
+    "thead",
+    "tfoot",
+    "tr",
+    "td",
+    "th",
+    "button",
+    "input",
+    "select",
+    "textarea",
+    "option",
+    "form",
+    "label",
+    "ul",
+    "ol",
+    "li",
+    "p",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "section",
+    "article",
+    "header",
+    "footer",
+    "nav",
+    "main",
+    "img",
+    "br",
+    "hr",
+    "canvas",
+    "video",
+    "audio",
+    "iframe",
+    "pre",
+    "blockquote",
+    "figure",
+    "figcaption",
+    "dl",
+    "dt",
+    "dd",
+]);
+
+export const ROW_UNSAFE_REFERENCE_ATTRS: ReadonlySet<string> = new Set([
+    "&value",
+    "&number",
+    "&checked",
+    "&group",
+]);
+
+export const ROW_ROOT_ALLOWED_DIRECTIVES: ReadonlySet<string> = new Set(["#for", "#key"]);
+
+export const OPTIONAL_END_TAG_FOLLOWERS: Readonly<Record<string, ReadonlySet<string>>> = {
+    td: new Set(["td", "th"]),
+    th: new Set(["td", "th"]),
+    tr: new Set(["tr"]),
+    li: new Set(["li"]),
+    dt: new Set(["dt", "dd"]),
+    dd: new Set(["dt", "dd"]),
+    option: new Set(["option", "optgroup"]),
+    optgroup: new Set(["optgroup"]),
+};

@@ -1,97 +1,116 @@
-import type { ArbitraryFunc } from "#type-declarations/tools"
-import type { ComponentInstanceBase, Destruction } from "#type-declarations/runtime"
+import type { ArbitraryFunc } from "#type-declarations/tools";
+import type { ComponentInstanceBase, Destruction } from "#type-declarations/runtime";
 
-import { runHooks } from "./component"
-import { runAll } from "../util/shared/sundry"
-import { isArray } from "../util/shared/assert"
-import { walkNodes } from "../util/runtime/sundry"
-import { swapDelete } from "../util/shared/arrays"
-import { disposeEffect } from "./reactivity/effect"
-import { AFTER_DESTROY, BEFORE_DESTROY, NIL } from "./constants"
-import { currentDestruction, setCurrentDestruction } from "./state"
-import { FRAG_ORPHAN_CONTENT, FRAG_WITH_TARGET } from "../util/shared/flags"
+import { runHooks } from "./component";
+import { isArray } from "../util/shared/assert";
+import { walkNodes } from "../util/runtime/sundry";
+import { swapDelete } from "../util/shared/arrays";
+import { disposeEffect } from "./reactivity/effect";
+import { ErrorThrownDuringDestruction } from "./messages/warn";
+import { currentDestruction, setCurrentDestruction } from "./state";
+import { DEV_MODE, AFTER_DESTROY, BEFORE_DESTROY, NIL } from "./constants";
+import { DST_DESTRUCTED, DST_ORPHAN_CONTENT, DST_WITH_TARGET } from "../util/shared/flags";
 
 export function pushDestructionCleaner(cleaner: ArbitraryFunc) {
     if (!currentDestruction) {
-        return
+        return;
     }
-    ;(currentDestruction.a ??= []).push(cleaner)
+    (currentDestruction.a ??= []).push(cleaner);
 }
 
 export function createDestruction(
     parentDestruction: Destruction | null,
-    instance: ComponentInstanceBase | null = NIL
+    instance: ComponentInstanceBase | null = NIL,
 ) {
     const destruction: Destruction = {
-        f: 0,
+        l: 0,
         i: -1,
         e: NIL,
-        u: NIL,
         c: NIL,
         a: NIL,
         s: NIL,
         n: NIL,
-        d: false,
         m: instance,
-        p: parentDestruction
-    }
+        p: parentDestruction,
+    };
     if (parentDestruction) {
-        const children = (parentDestruction.c ??= [])
-        destruction.i = children.length
-        children.push(destruction)
+        const children = (parentDestruction.c ??= []);
+        destruction.i = children.length;
+        children.push(destruction);
     }
-    return setCurrentDestruction(destruction)!
+    return setCurrentDestruction(destruction)!;
 }
 
 export function destroy(destruction: Destruction, detachNodes = true, detachFromParent = true) {
-    const effects = destruction.e
-    const cleaners = destruction.a
-    const children = destruction.c
-    const instance = destruction.m
-    const isComponentOwned = instance?._internal.d === destruction
+    let firstError: unknown;
+    let effects = destruction.e;
+    const cleaners = destruction.a;
+    const children = destruction.c;
+    const instance = destruction.m;
+    const isComponentOwned = instance?._internal.d === destruction;
     if (isComponentOwned) {
-        runHooks(instance, BEFORE_DESTROY)
+        try {
+            runHooks(instance, BEFORE_DESTROY);
+        } catch (err) {
+            firstError ??= err;
+        }
     }
     if (cleaners) {
-        runAll(cleaners)
+        for (let i = 0; i < cleaners.length; i++) {
+            try {
+                cleaners[i]();
+            } catch (err) {
+                firstError ??= err;
+            }
+        }
     }
     if (children) {
-        const childDetach = detachNodes && !destruction.s
+        const childDetach = detachNodes && !destruction.s;
         for (let i = 0; i < children.length; i++) {
-            const hasTargetDirective = !!(children[i].f & FRAG_WITH_TARGET)
-            destroy(children[i], childDetach || hasTargetDirective, false)
+            const hasTargetDirective = !!(children[i].l & DST_WITH_TARGET);
+            destroy(children[i], childDetach || hasTargetDirective, false);
         }
     }
     if (effects) {
-        if (isArray(effects)) {
-            for (let i = 0; i < effects.length; i++) {
-                disposeEffect(effects[i], true)
+        if (!isArray(effects)) {
+            effects = [effects];
+        }
+        for (let i = 0; i < effects.length; i++) {
+            try {
+                disposeEffect(effects[i], true);
+            } catch (err) {
+                firstError ??= err;
             }
-        } else {
-            disposeEffect(effects, true)
         }
     }
     if (detachFromParent && destruction.p?.c) {
-        const siblings = destruction.p.c
+        const siblings = destruction.p.c;
         if (destruction.i >= 0 && destruction.i < siblings.length) {
-            swapDelete(siblings, destruction.i)
+            swapDelete(siblings, destruction.i);
             if (destruction.i < siblings.length) {
-                siblings[destruction.i].i = destruction.i
+                siblings[destruction.i].i = destruction.i;
             }
         }
-        destruction.i = -1
+        destruction.i = -1;
     }
     if (detachNodes && destruction.s && destruction.n) {
-        if (destruction.f & FRAG_ORPHAN_CONTENT) {
-            destruction.s.remove()
+        if (destruction.l & DST_ORPHAN_CONTENT) {
+            destruction.s.remove();
         } else {
-            walkNodes(destruction, node => node.remove())
+            walkNodes(destruction, node => node.remove());
         }
     }
-    if (isComponentOwned) {
-        runHooks(instance, AFTER_DESTROY)
+    try {
+        if (isComponentOwned) {
+            runHooks(instance, AFTER_DESTROY);
+        }
+    } catch (err) {
+        firstError ??= err;
     }
-    destruction.d = true
-    destruction.c = destruction.a = destruction.e = destruction.u = NIL
-    destruction.s = destruction.n = destruction.m = destruction.p = NIL
+    if (firstError && DEV_MODE) {
+        ErrorThrownDuringDestruction(firstError);
+    }
+    destruction.l |= DST_DESTRUCTED;
+    destruction.c = destruction.a = destruction.e = NIL;
+    destruction.s = destruction.n = destruction.m = destruction.p = NIL;
 }
