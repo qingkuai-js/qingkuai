@@ -54,6 +54,14 @@ function ensureChangelogEntryExists(version: string) {
     }
 }
 
+// 标签一旦存在就不能重复创建，避免把已有发布覆盖成新提交
+// A tag must not be recreated, otherwise an existing release would be overwritten.
+function ensureTagDoesNotExist(tag: string) {
+    if (run(`git tag -l "${tag}"`)) {
+        throw new Error(`Tag ${tag} already exists`);
+    }
+}
+
 // 将版本号最后一位 +1，如 1.0.83 → 1.0.84
 // Bump the last segment of the version, e.g. 1.0.83 → 1.0.84.
 function bumpVersion(version: string): string {
@@ -98,21 +106,28 @@ function main() {
 
         ensureMainInSyncWithRemote();
 
-        const version = resolveVersionArg() ?? bumpVersion(readPackageVersion());
+        const currentVersion = readPackageVersion();
+        const version = resolveVersionArg() ?? bumpVersion(currentVersion);
         if (!VERSION_RE.test(version)) {
             throw new Error(`Invalid version: ${version} (expected x.y.z format)`);
         }
 
         ensureChangelogEntryExists(version);
 
-        writePackageVersion(version);
-        console.log(`Version bumped to ${version}`);
-        runVisible("git add package.json");
-        runVisible(`git commit -m "release: bump version to ${version}"`);
-
         const tag = `v${version}`;
+        ensureTagDoesNotExist(tag);
+
+        if (version === currentVersion) {
+            console.log(`Version is already ${version}; skipping the bump commit`);
+        } else {
+            writePackageVersion(version);
+            console.log(`Version bumped to ${version}`);
+            runVisible("git add package.json");
+            runVisible(`git commit -m "release: bump version to ${version}"`);
+            runVisible(`git push origin ${MAIN_BRANCH}`);
+        }
+
         runVisible(`git tag ${tag}`);
-        runVisible(`git push origin ${MAIN_BRANCH}`);
         runVisible(`git push origin ${tag}`);
         console.log(`Pushed tag ${tag} to trigger the release workflow`);
     } finally {
