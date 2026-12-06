@@ -56,7 +56,7 @@
     "build-types": "npx tsc && tsx scripts/build-types.ts && rimraf dist/temp-types",
     "prepare": "husky",
     "postinstall": "tsx scripts/install-brand.ts",
-    "postpublish": "curl -X PUT 'https://registry-direct.npmmirror.com/-/package/qingkuai/syncs'"
+    "postpublish": "curl -X PUT 'https://registry-direct.npmmirror.com/-/package/qingkuai/syncs' || exit 0"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,json,md,yml,yaml,qk}": "prettier --write"
