@@ -27,6 +27,7 @@ import {
 } from "./constants";
 import {
     activeEffect,
+    shouldTracking,
     getIncrementEffectId,
     popRunningEffectStack,
     pushRunningEffectStack,
@@ -179,7 +180,7 @@ export function runAndUpdateEffect(effect: Effect) {
 
 export function appendLinksToActiveEffect(from: Effect) {
     const current = activeEffect;
-    if (!current || current.l & EFFECT_DISPOSED) {
+    if (!current || !shouldTracking || current.l & EFFECT_DISPOSED) {
         return;
     }
 

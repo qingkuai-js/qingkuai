@@ -2,18 +2,6 @@ import type { Getter } from "#type-declarations/tools";
 import type { EffectCallback, WatchCallback } from "#type-declarations/runtime";
 
 import {
-    disposeEffect,
-    watch as _watch,
-    effect as _effect,
-    syncWatch as _syncWatch,
-    postWatch as _postWatch,
-    preWatch as _preWatch,
-    preEffect as _preEffect,
-    postEffect as _postEffect,
-    syncEffect as _syncEffect,
-    renderEffect as _renderEffect,
-} from "../../../src/runtime/reactivity/effect";
-import {
     currentInstance,
     currentDestruction,
     setCurrentDestruction,
@@ -36,20 +24,37 @@ import {
     EFFECT_DISABLED,
     EFFECT_DISPOSED,
 } from "../../../src/runtime/reactivity/constants";
+import {
+    noTracking,
+    noUpdating,
+    batchUpdating,
+} from "../../../src/runtime/reactivity/optimization";
+import {
+    disposeEffect,
+    watch as _watch,
+    effect as _effect,
+    syncWatch as _syncWatch,
+    postWatch as _postWatch,
+    preWatch as _preWatch,
+    preEffect as _preEffect,
+    postEffect as _postEffect,
+    syncEffect as _syncEffect,
+    renderEffect as _renderEffect,
+} from "../../../src/runtime/reactivity/effect";
 import { checkEffectDependaceManager } from "./_match";
 import { isReactive } from "../../../src/util/runtime/assert";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { DST_DESTRUCTED } from "../../../src/util/shared/flags";
 import { matchGlobalError } from "../../../src/util/testing/match";
 import { isArray, isNumber } from "../../../src/util/shared/assert";
 import { activeEffect } from "../../../src/runtime/reactivity/state";
 import { arrayFrom, emptyArr } from "../../../src/util/shared/arrays";
+import { derivedDebug } from "../../../src/runtime/reactivity/derived";
 import { createWarningMatcher } from "../../../src/util/testing/sundry";
 import { NIL, NOOP, BEFORE_DESTROY } from "../../../src/runtime/constants";
 import { MaximumUpdateDepthExceeded } from "../../../src/runtime/messages/error";
 import { getRefProperty, toRaw, nextTick } from "../../../src/util/runtime/sundry";
+import { DST_DESTRUCTED, DERIVED_EAGER_DEBUG } from "../../../src/util/shared/flags";
 import { constReact, reactDebug as react } from "../../../src/runtime/reactivity/value";
-import { batchUpdating, noUpdating } from "../../../src/runtime/reactivity/optimization";
 import { onBeforeDestroy, onBeforeUpdate, runHooks } from "../../../src/runtime/component";
 import { createDestruction, destroy, pushDestructionCleaner } from "../../../src/runtime/destroy";
 
@@ -660,6 +665,33 @@ test("Effect chains propagate only along their expected dependency paths", async
         expect(invokeMarker).toHaveBeenCalledTimes(5);
         expect(arr).toEqual([1, originRaw, 2, 2, 2, obj.$, 99, 98]);
     }
+});
+
+test("Effects created inside noTracking do not link dependencies to the outer effect", async () => {
+    const outer = react(0);
+    const inner = react(0);
+    const seen: number[] = [];
+    let derivedValue: any;
+
+    renderEffect(() => {
+        seen.push(outer.$);
+        noTracking(() => {
+            derivedValue = derivedDebug(() => inner.$, undefined, DERIVED_EAGER_DEBUG);
+        });
+    });
+    expect(seen).toEqual([0]);
+
+    inner.$ = 1;
+    await nextTick();
+
+    // noTracking 中的依赖只属于内部副作用，外层 effect 不应被重新调度
+    // Dependencies collected inside noTracking belong to the inner effect only.
+    expect(seen).toEqual([0]);
+    expect(derivedValue.$).toBe(1);
+
+    outer.$ = 1;
+    await nextTick();
+    expect(seen).toEqual([0, 1]);
 });
 
 test("Whether a runtime warning will be caused when effect depends on no reactive value", () => {
