@@ -304,7 +304,7 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
 
             if (isComponent) {
                 endInserts.push(() => {
-                    writer.dedent().write("}").dedent().write("});");
+                    writer.dedent().write("}", startTagNameRange).dedent().write("});");
 
                     for (const [str, range] of componentInvalidExps) {
                         writeInvalidExpression(writer, str, range);
@@ -329,8 +329,8 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
                     writer.write("<").write(node.typeArgument.raw, typeArgumentRange).write(">");
                 }
                 writer.write("(").write("{").indent();
-                writer.write("props", startTagNameRange[0]).write(": ");
-                writer.write("{", startTagNameRange[0]).indent(false);
+                writer.write("props", startTagNameRange).write(": ");
+                writer.write("{", startTagNameRange).indent(false);
             }
 
             // 标记插槽 outlet 的上下文属性，供类型检查器推断使用
@@ -482,9 +482,9 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
             }
 
             if (isComponent) {
-                writer.dedent().write("}", startTagNameRange[1] - 1);
-                writer.writeLine(",").write("refs", startTagNameRange[0]);
-                writer.write(": ").write("{", startTagNameRange[0]).indent(false);
+                writer.dedent().write("}", startTagNameRange);
+                writer.writeLine(",").write("refs", startTagNameRange);
+                writer.write(": ").write("{", startTagNameRange).indent(false);
             }
 
             for (const attribute of nodeContext.referenceAttributes) {
@@ -607,9 +607,10 @@ export function generateIntermediateCode(nodes: TemplateNode[]) {
             }
 
             if (isComponent) {
-                writer.dedent().write("}", startTagNameRange[1] - 1);
-                writer.writeLine(",").write("slots", startTagNameRange[0]);
-                writer.write(": ").write("{", startTagNameRange[0]).indent(false);
+                writer.dedent().write("}", startTagNameRange).writeLine(",");
+                writer.write("contexts", startTagNameRange).write(": ").write(ANY_VALUE);
+                writer.writeLine(",").write("slots", startTagNameRange);
+                writer.write(": ").write("{", startTagNameRange).indent(false);
             }
 
             generate(node.children);

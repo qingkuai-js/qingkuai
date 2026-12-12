@@ -524,3 +524,31 @@ test("Slot marking separates multiple dynamic attributes", () => {
     `);
     expect(result.code).toContain(`${LSC.GET_TYPE_DELAY_MARKING}("main", { a: a, b: b });`);
 });
+
+test("Component argument member keys and braces map to the component tag name", () => {
+    const source = formatSourceCode(`
+        <lang-js>
+            import Comp from "./Comp.qk"
+        </lang-js>
+
+        <Comp />
+    `);
+    const result = compileIntermediate(source);
+    const nameIndex = source.indexOf("<Comp") + 1;
+    const nameEndIndex = nameIndex + "Comp".length;
+    const componentCallIndex = result.code.indexOf("confirmComponent");
+    for (const key of ["props", "refs", "slots"]) {
+        const keyIndex = result.code.indexOf(key, componentCallIndex);
+        expect(result.indexMap.itos[keyIndex]).toBe(nameIndex);
+        expect(result.indexMap.itos[keyIndex + key.length]).toBe(nameEndIndex);
+
+        const openBraceIndex = result.code.indexOf("{", keyIndex + key.length);
+        expect(result.indexMap.itos[openBraceIndex]).toBe(nameIndex);
+        expect(result.indexMap.itos[openBraceIndex + 1]).toBe(nameEndIndex);
+
+        const closeBraceIndex = result.code.indexOf("}", openBraceIndex);
+        expect(result.indexMap.itos[closeBraceIndex]).toBe(nameIndex);
+        expect(result.indexMap.itos[closeBraceIndex + 1]).toBe(nameEndIndex);
+    }
+    expect(result.code).toContain(`contexts: ${LSC.UTIL}.anyValue`);
+});
