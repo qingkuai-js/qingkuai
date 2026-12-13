@@ -12,6 +12,8 @@ import type { ComponentInstance as _ComponentInstance, EffectCallback, EffectHan
 export namespace __qk__lsu {
     export type Prettify<T> = _Prettify<T>;
     export type EmptyObject = _EmptyObject;
+    export type NormalizeSlots<S> = _NormalizeSlots<S>;
+    export type NormalizeSlotContext<T> = _NormalizeSlotContext<T>;
     export type QingkuaiComponent<T extends ArbitraryFunc> = _QingkuaiComponent<T>;
     export type ComponentInstance<T extends QingkuaiComponent<any>> = _ComponentInstance<T>;
     export type SlotContext<T extends (...args: any) => any> = Parameters<NonNullable<T>>[0];
@@ -768,5 +770,17 @@ type PropsAssertFn<P, D> = _Prettify<P & WithRequired<P, D extends { props: infe
 type ContextsAssertFn<C, D> = _Prettify<C & WithRequired<C, D extends { contexts: infer DC } ? DC : never>>;
 type SetContextAssertFn<C> = [Exclude<keyof C, keyof __qk__lsu.EmptyObject>] extends [never] ? (key: never, value: never) => void : <K extends keyof C>(key: K, value: C[K]) => void;
 type SetContextGetterAssertFn<C> = [Exclude<keyof C, keyof __qk__lsu.EmptyObject>] extends [never] ? (key: never, value: never) => void : <K extends keyof C>(key: K, getter: Getter<C[K]>) => void;
+
+type ConcreteKeysOf<T> = T extends unknown
+    ? {
+          [K in keyof T]: string extends K ? never : number extends K ? never : symbol extends K ? never : K;
+      }[keyof T]
+    : never;
+type NormalizeSlotContextMember<T, K extends PropertyKey> = T extends object ? T & { [Q in Exclude<K, keyof T>]?: never } : T;
+
+type _NormalizeSlotContext<T> = NormalizeSlotContextMember<T, ConcreteKeysOf<T>>;
+type _NormalizeSlots<S> = {
+    [K in keyof S]: [NonNullable<S[K]>] extends [never] ? S[K] : NonNullable<S[K]> extends (ctx: infer C) => infer R ? ((ctx: _NormalizeSlotContext<C>) => R) | Extract<S[K], undefined> : S[K];
+};
 
 export {};
