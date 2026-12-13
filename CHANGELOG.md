@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.106](https://github.com/qingkuai-js/qingkuai/compare/v1.0.105...v1.0.106) (2026-12-14)
+
+### Features
+
+- add `NormalizeSlotContext` / `NormalizeSlots` types to normalize the union of same-named slot outlet contexts ([428618b](https://github.com/qingkuai-js/qingkuai/commit/428618b))
+
+### Fixes
+
+- correct the diagnostic anchors of component tags in check mode ([0d97e31](https://github.com/qingkuai-js/qingkuai/commit/0d97e31))
+
 ## [1.0.105](https://github.com/qingkuai-js/qingkuai/compare/v1.0.104...v1.0.105) (2026-12-06)
 
 ### Features
